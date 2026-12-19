@@ -63,13 +63,7 @@
 <body>
 <canvas id="tv"></canvas><canvas id="gore"></canvas>
 <div id="scare"><canvas id="noise"></canvas>
-<svg viewBox="0 0 200 200"><g transform="rotate(-6 100 100)">
-<path d="M50 52 L82 86 M80 50 L54 90 M52 56 L78 82" stroke="#e00" stroke-width="3" fill="none"/>
-<path d="M122 60 L146 82 M147 58 L120 86 M124 64 L143 79" stroke="#e00" stroke-width="2.5" fill="none"/>
-<path d="M14 98 Q36 104 60 120 Q100 168 140 122 Q166 100 190 90 Q168 124 142 140 Q100 182 58 140 Q32 120 14 98Z" fill="#0a0000" stroke="#e00" stroke-width="2.5"/>
-<path d="M30 106 L36 118 M42 112 L46 128 M54 120 L56 138 M66 128 L67 148 M78 134 L78 155 M90 138 L90 160 M102 139 L101 161 M114 137 L112 158 M126 133 L123 152 M138 126 L134 144 M150 118 L145 134 M162 110 L156 124 M174 102 L168 114 M184 95 L179 104" stroke="#e00" stroke-width="1.6"/>
-<path d="M34 120 L38 112 M48 132 L51 120 M60 142 L61 128 M72 150 L73 135 M84 156 L84 140 M96 160 L96 143 M108 160 L107 143 M120 156 L118 140 M132 148 L129 134 M144 140 L140 126 M156 130 L151 118" stroke="#e00" stroke-width="1.2"/>
-<path d="M90 160 Q91 172 89 184 M126 152 Q127 160 126 170" stroke="#900" stroke-width="2" fill="none"/></g></svg></div>
+<svg viewBox="0 0 200 200"><path d="M42 72 L84 118 M84 72 L42 118 M116 72 L158 118 M158 72 L116 118" stroke="#e00" stroke-width="9" stroke-linecap="square"/></svg></div>
 <div id="wrap">
   <div id="log"></div>
   <div class="bar"><div id="fill"></div></div>
@@ -219,8 +213,8 @@ function warpScreech(dur, gain){
   og.gain.setValueAtTime(gain * 1.4, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .7); o.connect(og); og.connect(c.destination); o.start(); o.stop(c.currentTime + .8);
 }
 function drone(){
-  const c = ac(), t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + 2);
-  [41, 43.3, 61.7].forEach(f => { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 220; o.connect(lp); lp.connect(g); o.start(t); });
+  const c = ac(), t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + 2);
+  [33, 33.13].forEach(f => { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(g); o.start(t); });
   g.connect(c.destination); return () => g.gain.linearRampToValueAtTime(0, c.currentTime + .4);
 }
 function beep(f, dur){ const c = ac(), o = c.createOscillator(), g = c.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.08, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur); }
@@ -230,27 +224,14 @@ let scoreOn = false;
 function score(kind){
   if (scoreOn) return; scoreOn = true;
   const start = () => {
-    const c = ac(), t = c.currentTime, master = c.createGain(); master.gain.setValueAtTime(0, t); master.gain.linearRampToValueAtTime(kind === "static" ? .18 : .26, t + 3);
+    const c = ac(), t = c.currentTime, master = c.createGain(); master.gain.setValueAtTime(0, t); master.gain.linearRampToValueAtTime(.5, t + 3);
     const comp = c.createDynamicsCompressor(); master.connect(comp); comp.connect(c.destination);
-    // low hum: two detuned saws beating against each other, plus mains buzz
-    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = kind === "seized" ? 300 : 180; lp.Q.value = 6; lp.connect(master);
-    const base = {dead: 36.7, static: 49, seized: 41.2, traced: 34.6, intrusion: 38.9}[kind] || 40;
-    [1, 1.007, 1.5, 0.5].forEach((m, i) => { const o = c.createOscillator(); o.type = i === 3 ? "sine" : "sawtooth"; o.frequency.value = base * m; const g = c.createGain(); g.gain.value = i === 3 ? .9 : .35; o.connect(g); g.connect(lp); o.start(); });
-    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .09; lg.gain.value = 120; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-    const hum = c.createOscillator(), hg = c.createGain(); hum.type = "square"; hum.frequency.value = 60; hg.gain.value = .025; hum.connect(hg); hg.connect(master); hum.start();
-    // hiss bed for static
-    if (kind === "static"){ const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; n.loop = true; const ng = c.createGain(); ng.gain.value = .12; const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3000; n.connect(bp); bp.connect(ng); ng.connect(master); n.start(); }
-    // the music: sparse dissonant tones that ring out in the dark
-    const notes = [base * 8, base * 8 * 1.414, base * 8 * 1.059, base * 12, base * 16 * 1.06];
-    (function bell(){
-      const f = notes[Math.floor(Math.random() * notes.length)], o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), now = c.currentTime;
-      o.type = "sine"; o2.type = "triangle"; o.frequency.value = f; o2.frequency.value = f * 2.76;
-      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.09, now + .02); g.gain.exponentialRampToValueAtTime(.0008, now + 6);
-      o.connect(g); o2.connect(g); g.connect(master); o.start(now); o2.start(now); o.stop(now + 6.2); o2.stop(now + 6.2);
-      setTimeout(bell, 2600 + Math.random() * 6000);
-    })();
-    // a slow heartbeat under the traced / intrusion screens
-    if (kind === "traced" || kind === "intrusion") (function beat(){ const now = c.currentTime; [0, .28].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(58, now + d); o.frequency.exponentialRampToValueAtTime(34, now + d + .18); g.gain.setValueAtTime(.5, now + d); g.gain.exponentialRampToValueAtTime(.001, now + d + .22); o.connect(g); g.connect(master); o.start(now + d); o.stop(now + d + .25); }); setTimeout(beat, 1300); })();
+    // just a very low hum: two sub sines a hair apart, slowly swelling
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 90; lp.connect(master);
+    const base = 33;
+    [[1, .9], [1.004, .7], [2, .18]].forEach(([m, v]) => { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = base * m; const g = c.createGain(); g.gain.value = v; o.connect(g); g.connect(lp); o.start(); });
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .06; lg.gain.value = .08; lfo.connect(lg); lg.connect(master.gain); lfo.start();
+    if (kind === "static"){ const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; n.loop = true; const ng = c.createGain(); ng.gain.value = .08; const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3000; n.connect(bp); bp.connect(ng); ng.connect(master); n.start(); }
   };
   // browsers only allow sound after a click or key on this page: start now if allowed, else on the first one
   try { const c = ac(); if (c.state === "running") return start(); } catch(e){}
