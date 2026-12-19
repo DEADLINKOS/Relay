@@ -83,7 +83,7 @@ function line(text, cls){ const s = el("span", cls, text + "\n"); log.appendChil
 const name = (new URLSearchParams(location.search).get("go") || "").toLowerCase();
 const dest = Object.assign({}, (typeof DESTINATIONS !== "undefined" && DESTINATIONS[name]) || { type: "dead" });
 if (typeof ALL_OPEN !== "undefined" && ALL_OPEN && dest.url && !dest.keepFate) dest.type = "go";
-if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.type === "go" && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate && Math.random() < (typeof HACK_CHANCE !== "undefined" ? HACK_CHANCE : 1)){
+if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.type === "go" && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate && !new URLSearchParams(location.search).has("rr") && Math.random() < (typeof HACK_CHANCE !== "undefined" ? HACK_CHANCE : 1)){
   dest.type = "hack"; dest.game = ["type", "timing", "memory", "grid"][Math.floor(Math.random() * 4)];
   dest.difficulty = 1 + Math.floor(Math.random() * 3); dest.tries = 2;
 }
@@ -366,7 +366,7 @@ async function intrusion(){
   line("> " + hops[cut] + ": REMOTE SHELL OPENED // ORIGIN MASKED", "bad");
   line("> someone else is in your session.", "bad");
   badScreen("intrusion", true);
-  startExfil(); laugh();
+  trollIv = setInterval(() => { floatText(); if (Math.random() < .5) floatText(); }, 380); laugh();
   await say(pick(TAUNTS.open), 55);
   const b = el("button", null, "[ CUT THE CONNECTION ]"); stage.appendChild(b); b.focus();
   b.onclick = () => { warpScreech(1.1, .9); stopDrone = drone(); triesLeft = dest.tries || 2; document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 500); startHack(); };
@@ -421,23 +421,19 @@ function result(win){
   stop(); stage.innerHTML = ""; document.onkeydown = null;
   if (!win) { try { beep(110, .35); } catch(e){} }
   if (!win && --triesLeft > 0){
-    exfilP = Math.min(97, exfilP + 25); laugh(); say(pick(TAUNTS.miss), 35);
-    stage.appendChild(el("div", "bad", "CONNECTION HELD. TRANSFER ACCELERATING."));
+    laugh(); say(pick(TAUNTS.miss), 35);
+    stage.appendChild(el("div", "bad", "CONNECTION HELD."));
     const b = el("button", null, "[ CUT THE CONNECTION ]"); b.onclick = startHack; stage.appendChild(b); return;
   }
   if (stopDrone){ stopDrone(); stopDrone = null; }
   stopTroll();
   if (win){
-    beep(880, .08); setTimeout(() => beep(1320, .12), 110); document.body.classList.remove("hacked");
-    $("exfil").style.display = "none";
-    stage.appendChild(el("div", "big", "SEVERED"));
-    stage.appendChild(el("div", "reward", "INTRUDER DISCONNECTED. TRANSFER ABORTED."));
-    if (dest.url){ const a = el("a", "btn", "[ CONTINUE ]"); a.href = dest.url; stage.appendChild(a); }
+    clearFloats(); stage.appendChild(el("div", "reward", "SESSION RESTORED. RE-ROUTING."));
+    const q = new URLSearchParams(location.search); q.set("rr", "1");
+    setTimeout(() => location.replace(location.pathname + "?" + q.toString()), 900);
   } else {
-    const ex = $("exfil"); ex.querySelector(".eb div").style.width = "100%"; ex.querySelector(".lbl").textContent = "OUTBOUND TRANSFER // 100% // COMPLETE";
     const tr = el("div", "big bad huge gl", "TAKEN"); stage.appendChild(tr);
     badScreen("traced"); glitch(tr, 2); bleedFrom(tr, .6);
-    stage.appendChild(el("div", "bad", "EXFILTRATED: " + pick(LOOT).toUpperCase()));
     laugh(); setTimeout(laugh, 1300); say(); const lt = setInterval(() => { floatText(); floatText(); }, 300); setTimeout(() => clearInterval(lt), 9000);
   }
 }
@@ -480,18 +476,18 @@ function gTiming(){
   document.onkeydown = e => { if (e.code === "Space"){ e.preventDefault(); b.click(); } };
 }
 function gMemory(){
-  const d = dest.difficulty || 2, n = [0, 6, 7, 8][d] || 7, symbols = ["A", "7", "#", "X", "%", "0"];
+  const d = dest.difficulty || 2, n = [0, 5, 6, 6][d] || 6, symbols = ["A", "7", "#", "X", "%", "0"];
   const seq = Array.from({length: n}, () => Math.floor(Math.random() * symbols.length));
   const info = el("div", null, "WATCH THE SEQUENCE"); stage.appendChild(info);
   const row = el("div", "keys"), keys = symbols.map(s => { const k = el("div", "key", s); row.appendChild(k); return k; });
   stage.appendChild(row);
-  let i = 0, input = 0, timers = [], on = 480 - d * 30, off = 220 - d * 10;
+  let i = 0, input = 0, timers = [], on = 560 - d * 20, off = 260;
   const flash = () => {
     if (i >= seq.length){
       info.textContent = "REPEAT IT";
       // the keypad shuffles before you answer
       keys.forEach((k, ki) => k.onclick = () => press(ki));
-      const stopT = timerBar(n * 1.5, () => result(false)); const prev = cleanup; cleanup = () => { prev(); stopT(); };
+      const stopT = timerBar(4 + n * 2, () => result(false)); const prev = cleanup; cleanup = () => { prev(); stopT(); };
       return;
     }
     const k = keys[seq[i++]]; k.classList.add("lit"); beep(300 + seq[i - 1] * 70, .05);
