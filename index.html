@@ -51,8 +51,7 @@
   .gl{position:relative}
   .gl.hit{text-shadow:-3px 0 rgba(255,0,60,.9),3px 0 rgba(0,255,255,.7)!important}
   .big.huge{font-size:96px;letter-spacing:14px;color:#ff3344}
-  .flt{position:fixed;z-index:50;pointer-events:none;color:#ff2233;font-weight:bold;letter-spacing:3px;text-shadow:3px 0 #0ff,-3px 0 #f00;white-space:nowrap;animation:fltA var(--d) steps(14) forwards}
-  @keyframes fltA{0%{opacity:0;transform:translate(0,0) skewX(0)}8%{opacity:1}20%{transform:translate(6px,-4px) skewX(-12deg)}24%{transform:translate(-8px,2px) skewX(10deg);opacity:.3}30%{transform:translate(0,-10px);opacity:1}60%{transform:translate(4px,-22px) skewX(4deg)}64%{opacity:.2;transform:translate(-12px,-24px)}70%{opacity:.9}100%{opacity:0;transform:translate(0,-40px)}}
+  .flt{position:fixed;z-index:50;pointer-events:none;color:#ff2a3a;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:normal;letter-spacing:1px;text-shadow:2px 0 rgba(0,255,255,.6),-2px 0 rgba(255,0,0,.8);white-space:nowrap}
   #troll{max-width:600px;margin:6px auto 0;text-align:left;font-size:14px;display:none}
   #troll .who{color:#7a1a22;font-size:11px;letter-spacing:2px}
   #troll .say{color:#ff5566;min-height:1.5em;white-space:pre-wrap}
@@ -64,11 +63,13 @@
 <body>
 <canvas id="tv"></canvas><canvas id="gore"></canvas>
 <div id="scare"><canvas id="noise"></canvas>
-<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="#0a0000" stroke="#e00" stroke-width="6"/>
-<path d="M52 58 L84 90 M84 58 L52 90 M116 58 L148 90 M148 58 L116 90" stroke="#e00" stroke-width="11" stroke-linecap="round"/>
-<path d="M36 112 Q100 196 164 112 Q100 146 36 112Z" fill="#e00"/>
-<path d="M50 120 L56 140 M64 126 L68 148 M80 130 L82 154 M100 132 L100 158 M120 130 L118 154 M136 126 L132 148 M150 120 L144 140" stroke="#0a0000" stroke-width="4"/>
-<path d="M40 113 Q100 150 160 113" fill="none" stroke="#0a0000" stroke-width="3"/></svg></div>
+<svg viewBox="0 0 200 200"><g transform="rotate(-6 100 100)">
+<path d="M50 52 L82 86 M80 50 L54 90 M52 56 L78 82" stroke="#e00" stroke-width="3" fill="none"/>
+<path d="M122 60 L146 82 M147 58 L120 86 M124 64 L143 79" stroke="#e00" stroke-width="2.5" fill="none"/>
+<path d="M14 98 Q36 104 60 120 Q100 168 140 122 Q166 100 190 90 Q168 124 142 140 Q100 182 58 140 Q32 120 14 98Z" fill="#0a0000" stroke="#e00" stroke-width="2.5"/>
+<path d="M30 106 L36 118 M42 112 L46 128 M54 120 L56 138 M66 128 L67 148 M78 134 L78 155 M90 138 L90 160 M102 139 L101 161 M114 137 L112 158 M126 133 L123 152 M138 126 L134 144 M150 118 L145 134 M162 110 L156 124 M174 102 L168 114 M184 95 L179 104" stroke="#e00" stroke-width="1.6"/>
+<path d="M34 120 L38 112 M48 132 L51 120 M60 142 L61 128 M72 150 L73 135 M84 156 L84 140 M96 160 L96 143 M108 160 L107 143 M120 156 L118 140 M132 148 L129 134 M144 140 L140 126 M156 130 L151 118" stroke="#e00" stroke-width="1.2"/>
+<path d="M90 160 Q91 172 89 184 M126 152 Q127 160 126 170" stroke="#900" stroke-width="2" fill="none"/></g></svg></div>
 <div id="wrap">
   <div id="log"></div>
   <div class="bar"><div id="fill"></div></div>
@@ -309,20 +310,23 @@ function bleedFrom(node, rate){
 
 // ---------- the troll ----------
 function laugh(){
-  const c = ac(), t0 = c.currentTime, out = c.createGain(); out.gain.value = .9;
-  const ws = c.createWaveShaper(), cu = new Float32Array(256); for (let i = 0; i < 256; i++){ const x = i / 128 - 1; cu[i] = Math.round(Math.tanh(x * 4) * 6) / 6; } ws.curve = cu;
-  ws.connect(out); out.connect(c.destination);
-  const n = 5 + Math.floor(Math.random() * 3);
-  for (let k = 0; k < n; k++){
-    const t = t0 + k * (.17 + Math.random() * .05), f0 = 150 - k * 9 + Math.random() * 12;
-    const src = c.createOscillator(); src.type = "sawtooth"; src.frequency.setValueAtTime(f0 * 1.15, t); src.frequency.exponentialRampToValueAtTime(f0 * .8, t + .15);
-    const nz = c.createBufferSource(), nb = c.createBuffer(1, c.sampleRate * .06, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; nz.buffer = nb;
-    const env = c.createGain(); env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.9, t + .015); env.gain.exponentialRampToValueAtTime(.001, t + .16);
-    const ne = c.createGain(); ne.gain.setValueAtTime(.6, t); ne.gain.exponentialRampToValueAtTime(.001, t + .05);
-    [[750, 8], [1150, 10], [2500, 14]].forEach(([fc, q], j) => { const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fc * (.8 + Math.random() * .1); bp.Q.value = q; const g = c.createGain(); g.gain.value = [1.2, .9, .4][j]; src.connect(bp); bp.connect(g); g.connect(env); });
-    const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1500; nz.connect(hp); hp.connect(ne); ne.connect(env);
-    env.connect(ws); src.start(t); src.stop(t + .2); nz.start(t);
+  // corrupted growl: low detuned rasp chopped into stuttering data chatter
+  const c = ac(), t0 = c.currentTime, dur = 1.3 + Math.random() * .6, sr = c.sampleRate, N = Math.floor(sr * dur);
+  const buf = c.createBuffer(1, N, sr), d = buf.getChannelData(0);
+  let ph1 = 0, ph2 = 0, held = 0, hold = 0, gate = 1, gl = 0;
+  for (let i = 0; i < N; i++){
+    const t = i / sr, f = 52 + Math.sin(t * 7) * 6 + Math.sin(t * 31) * 3;
+    ph1 += f / sr; ph2 += (f * 1.51) / sr;
+    let v = ((ph1 % 1) * 2 - 1) * .6 + ((ph2 % 1) * 2 - 1) * .4 + (Math.random() * 2 - 1) * .35;
+    v *= .6 + .4 * Math.sin(t * 2 * Math.PI * 23);              // rasp
+    if (--gl <= 0){ gl = Math.floor(sr * (.015 + Math.random() * .07)); gate = Math.random() < .28 ? 0 : 1; hold = Math.random() < .3 ? Math.floor(8 + Math.random() * 40) : 1; }
+    if (i % hold === 0) held = Math.round(v * 5) / 5;          // bitcrush + sample hold
+    d[i] = held * gate * Math.min(1, t * 20, (dur - t) * 6);
   }
+  const src = c.createBufferSource(); src.buffer = buf;
+  const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400;
+  const g = c.createGain(); g.gain.value = 1.1;
+  src.connect(lp); lp.connect(g); g.connect(c.destination); src.start(t0);
 }
 const TROLL = "usr_" + ["g0blin", "n0face", "wretch", "m4ggot", "h0llow"][Math.floor(Math.random() * 5)];
 const LOOT = ["wallet.dat", "session_keys.pem", "handle.cfg", "browser_history.db", "geo_cache.json", "drop_receipts.log", "contacts.vcf", "webcam_0.raw", "ssh/id_ed25519", "notes_DO_NOT_OPEN.txt"];
@@ -337,13 +341,18 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 let trollIv = null, exfilIv = null, exfilP = 0;
 let sayId = 0;
 const FLOAT = ["I SEE YOU", "LET ME IN", "I SEE YOU", "LET ME IN", "OPEN THE DOOR", "I'M ALREADY HERE", "DON'T LOOK AWAY", "I SEE YOU", "LET ME IN"];
+const floats = new Set();
 function floatText(){
-  const f = el("div", "flt", pick(FLOAT)), sz = 14 + Math.random() * 34;
-  f.style.fontSize = sz + "px"; f.style.left = (Math.random() * 80) + "vw"; f.style.top = (8 + Math.random() * 82) + "vh";
-  const d = 1.6 + Math.random() * 2.2; f.style.setProperty("--d", d + "s");
-  document.body.appendChild(f); setTimeout(() => f.remove(), d * 1000 + 100);
+  const f = el("div", "flt", pick(FLOAT)); floats.add(f);
+  const jump = () => { f.style.fontSize = (12 + Math.random() * 40) + "px"; f.style.left = (Math.random() * 82) + "vw"; f.style.top = (5 + Math.random() * 88) + "vh";
+    f.style.transform = "skewX(" + ((Math.random() - .5) * 40) + "deg) scaleY(" + (.7 + Math.random() * .8) + ")"; f.style.opacity = Math.random() < .25 ? .25 : 1; };
+  jump(); document.body.appendChild(f);
+  const iv = setInterval(() => { if (Math.random() < .55) jump(); else f.textContent = Math.random() < .3 ? pick(FLOAT).split("").map(ch => Math.random() < .3 ? "#%&?!"[Math.floor(Math.random() * 5)] : ch).join("") : pick(FLOAT); }, 70 + Math.random() * 90);
+  setTimeout(() => { clearInterval(iv); f.remove(); floats.delete(f); }, 350 + Math.random() * 900);
+  f._iv = iv;
 }
-async function say(){ const k = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < k; i++){ floatText(); await sleep(120 + Math.random() * 300); } }
+function clearFloats(){ floats.forEach(f => { clearInterval(f._iv); f.remove(); }); floats.clear(); }
+async function say(){ const k = 4 + Math.floor(Math.random() * 4); for (let i = 0; i < k; i++){ floatText(); await sleep(40 + Math.random() * 120); } }
 function startExfil(){
   const ex = $("exfil"), bar = ex.querySelector(".eb div"), files = ex.querySelector(".files"), lbl = ex.querySelector(".lbl");
   ex.style.display = "block"; exfilP = 0; let shown = [];
@@ -352,7 +361,7 @@ function startExfil(){
     bar.style.width = exfilP + "%"; lbl.textContent = "OUTBOUND TRANSFER // " + exfilP.toFixed(1) + "% // DEST: MASKED";
     if (Math.random() < .3){ shown.unshift("  copying  " + pick(LOOT) + "  " + (Math.random() * 900 + 20).toFixed(0) + " KB"); shown = shown.slice(0, 2); files.textContent = shown.join("\n"); }
   }, 300);
-  trollIv = setInterval(() => { if (Math.random() < .8) floatText(); }, 900);
+  trollIv = setInterval(() => { floatText(); if (Math.random() < .5) floatText(); }, 380);
 }
 function stopTroll(){ clearInterval(trollIv); clearInterval(exfilIv); trollIv = exfilIv = null; }
 
@@ -426,7 +435,7 @@ function jumpscare(){
 // ---------- hacks ----------
 let triesLeft = 2, cleanup = null;
 function stop(){ if (cleanup){ cleanup(); cleanup = null; } }
-function startHack(){ stop(); stage.innerHTML = ""; ({type:gType, timing:gTiming, memory:gMemory, grid:gGrid}[dest.game] || gType)(); }
+function startHack(){ stop(); clearInterval(trollIv); trollIv = null; clearFloats(); stage.innerHTML = ""; ({type:gType, timing:gTiming, memory:gMemory, grid:gGrid}[dest.game] || gType)(); }
 function result(win){
   stop(); stage.innerHTML = ""; document.onkeydown = null;
   if (!win) { try { beep(110, .35); } catch(e){} }
@@ -448,7 +457,7 @@ function result(win){
     const tr = el("div", "big bad huge gl", "TAKEN"); stage.appendChild(tr);
     badScreen("traced"); glitch(tr, 2); bleedFrom(tr, .6);
     stage.appendChild(el("div", "bad", "EXFILTRATED: " + pick(LOOT).toUpperCase()));
-    laugh(); setTimeout(laugh, 1300); say(); const lt = setInterval(floatText, 700); setTimeout(() => clearInterval(lt), 9000);
+    laugh(); setTimeout(laugh, 1300); say(); const lt = setInterval(() => { floatText(); floatText(); }, 300); setTimeout(() => clearInterval(lt), 9000);
   }
 }
 function timerBar(seconds, onEnd){
@@ -478,13 +487,13 @@ function gTiming(){
   track.appendChild(zone); track.appendChild(needle); stage.appendChild(track);
   const b = el("button", null, "LOCK"); stage.appendChild(b);
   let w, left, speed, pos = 0, dir = 1, last = performance.now(), raf;
-  const place = () => { w = [0, 15, 13, 11][d] || 13; left = 5 + Math.random() * (90 - w); zone.style.left = left + "%"; zone.style.width = w + "%"; speed = 0.1 + d * 0.022; };
+  const place = () => { w = [0, 19, 17, 15][d] || 17; left = 5 + Math.random() * (90 - w); zone.style.left = left + "%"; zone.style.width = w + "%"; speed = 0.085 + d * 0.018; };
   place();
   function step(t){ pos += dir * speed * (t - last); last = t;
     if (pos > 100){ pos = 100; dir = -1; } if (pos < 0){ pos = 0; dir = 1; }
     needle.style.left = pos + "%"; raf = requestAnimationFrame(step); }
   raf = requestAnimationFrame(step);
-  const stopT = timerBar(6 + need * 2.8, () => result(false));
+  const stopT = timerBar(8 + need * 3.5, () => result(false));
   cleanup = () => { cancelAnimationFrame(raf); stopT(); };
   b.onclick = () => { if (pos >= left && pos <= left + w){ hits++; beep(660 + hits * 90, .06); info.textContent = "LOCK THE SIGNAL IN THE BAND  [" + hits + "/" + need + "]"; if (hits >= need) return result(true); place(); } else result(false); };
   document.onkeydown = e => { if (e.code === "Space"){ e.preventDefault(); b.click(); } };
