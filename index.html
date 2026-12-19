@@ -455,7 +455,7 @@ function gType(){
   inp.onpaste = e => e.preventDefault();
   const stopT = timerBar(secs, () => result(false));
   cleanup = () => { stopT(); };
-  inp.oninput = () => { const v = inp.value.toUpperCase(); if (!code.startsWith(v)){ inp.value = v.slice(0, -1); beep(140, .15); } else if (v === code) result(true); };
+  inp.oninput = () => { const v = inp.value.toUpperCase(); if (!code.startsWith(v)){ inp.value = ""; beep(140, .15); show.style.color = "#ff3344"; setTimeout(() => show.style.color = "", 160); } else if (v === code) result(true); };
 }
 function gTiming(){
   const d = dest.difficulty || 2, need = [0, 2, 3, 3][d] || 3; let hits = 0;
