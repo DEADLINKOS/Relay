@@ -51,6 +51,12 @@
   .gl{position:relative}
   .gl.hit{text-shadow:-3px 0 rgba(255,0,60,.9),3px 0 rgba(0,255,255,.7)!important}
   .big.huge{font-size:96px;letter-spacing:14px;color:#ff3344}
+  #troll{max-width:600px;margin:6px auto 0;text-align:left;font-size:14px;display:none}
+  #troll .who{color:#7a1a22;font-size:11px;letter-spacing:2px}
+  #troll .say{color:#ff5566;min-height:1.5em;white-space:pre-wrap}
+  #exfil{max-width:600px;margin:10px auto 0;font-size:11px;letter-spacing:1px;color:#aa2a36;display:none;text-align:left}
+  #exfil .eb{height:5px;background:#2a0508;margin:4px 0}#exfil .eb div{height:100%;width:0;background:#ff3344;transition:width .3s}
+  #exfil .files{height:3.2em;overflow:hidden;color:#6a1a22;white-space:pre}
 </style>
 </head>
 <body>
@@ -63,6 +69,8 @@
 <div id="wrap">
   <div id="log"></div>
   <div class="bar"><div id="fill"></div></div>
+  <div id="troll"><div class="who"></div><div class="say"></div></div>
+  <div id="exfil"><div class="lbl"></div><div class="eb"><div></div></div><div class="files"></div></div>
   <div id="stage"></div>
 </div>
 <script src="config.js"></script>
@@ -296,6 +304,52 @@ function bleedFrom(node, rate){
   gore.srcs.push({ node, rate });
 }
 
+// ---------- the troll ----------
+function laugh(){
+  const c = ac(), t0 = c.currentTime, out = c.createGain(); out.gain.value = .9;
+  const ws = c.createWaveShaper(), cu = new Float32Array(256); for (let i = 0; i < 256; i++){ const x = i / 128 - 1; cu[i] = Math.round(Math.tanh(x * 4) * 6) / 6; } ws.curve = cu;
+  ws.connect(out); out.connect(c.destination);
+  const n = 5 + Math.floor(Math.random() * 3);
+  for (let k = 0; k < n; k++){
+    const t = t0 + k * (.17 + Math.random() * .05), f0 = 150 - k * 9 + Math.random() * 12;
+    const src = c.createOscillator(); src.type = "sawtooth"; src.frequency.setValueAtTime(f0 * 1.15, t); src.frequency.exponentialRampToValueAtTime(f0 * .8, t + .15);
+    const nz = c.createBufferSource(), nb = c.createBuffer(1, c.sampleRate * .06, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; nz.buffer = nb;
+    const env = c.createGain(); env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.9, t + .015); env.gain.exponentialRampToValueAtTime(.001, t + .16);
+    const ne = c.createGain(); ne.gain.setValueAtTime(.6, t); ne.gain.exponentialRampToValueAtTime(.001, t + .05);
+    [[750, 8], [1150, 10], [2500, 14]].forEach(([fc, q], j) => { const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fc * (.8 + Math.random() * .1); bp.Q.value = q; const g = c.createGain(); g.gain.value = [1.2, .9, .4][j]; src.connect(bp); bp.connect(g); g.connect(env); });
+    const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1500; nz.connect(hp); hp.connect(ne); ne.connect(env);
+    env.connect(ws); src.start(t); src.stop(t + .2); nz.start(t);
+  }
+}
+const TROLL = "usr_" + ["g0blin", "n0face", "wretch", "m4ggot", "h0llow"][Math.floor(Math.random() * 5)];
+const LOOT = ["wallet.dat", "session_keys.pem", "handle.cfg", "browser_history.db", "geo_cache.json", "drop_receipts.log", "contacts.vcf", "webcam_0.raw", "ssh/id_ed25519", "notes_DO_NOT_OPEN.txt"];
+const TAUNTS = {
+  open: ["lol hi", "found you.", "nice setup. mine now.", "dont bother closing the tab"],
+  mid: ["too slow", "hahaha", "you type like you're scared", "oh this file is GOOD", "keep trying. i love this part", "wallet looks heavy", "i can see your cursor shaking", "you're making this so easy"],
+  miss: ["lol. again?", "HAHAHA", "missed. say thanks", "one more like that and it's all mine"],
+  lose: ["got everything. thx", "gg. see you at your door", "keep the laptop. i have what i need"],
+  win: ["fine. next ti", "ugh. you got lu", "whatever. i'll be ba"]
+};
+const pick = a => a[Math.floor(Math.random() * a.length)];
+let trollIv = null, exfilIv = null, exfilP = 0;
+let sayId = 0;
+async function say(text, speed){
+  const my = ++sayId, box = $("troll"), sEl = box.querySelector(".say"); box.style.display = "block"; box.querySelector(".who").textContent = TROLL + " is typing";
+  sEl.textContent = ""; for (const ch of text){ if (my !== sayId) return; sEl.textContent += ch; await sleep((speed || 45) + Math.random() * 40); }
+  if (my === sayId) box.querySelector(".who").textContent = TROLL;
+}
+function startExfil(){
+  const ex = $("exfil"), bar = ex.querySelector(".eb div"), files = ex.querySelector(".files"), lbl = ex.querySelector(".lbl");
+  ex.style.display = "block"; exfilP = 0; let shown = [];
+  exfilIv = setInterval(() => {
+    exfilP = Math.min(97, exfilP + Math.random() * 1.6);
+    bar.style.width = exfilP + "%"; lbl.textContent = "OUTBOUND TRANSFER // " + exfilP.toFixed(1) + "% // DEST: MASKED";
+    if (Math.random() < .3){ shown.unshift("  copying  " + pick(LOOT) + "  " + (Math.random() * 900 + 20).toFixed(0) + " KB"); shown = shown.slice(0, 2); files.textContent = shown.join("\n"); }
+  }, 300);
+  trollIv = setInterval(() => { if (Math.random() < .55) say(pick(TAUNTS.mid)); }, 4200);
+}
+function stopTroll(){ clearInterval(trollIv); clearInterval(exfilIv); trollIv = exfilIv = null; }
+
 // ---------- intrusion: the jumpscare ----------
 let stopDrone = null;
 async function intrusion(){
@@ -313,12 +367,12 @@ async function intrusion(){
   await jumpscare();
   document.body.classList.add("hacked");
   log.innerHTML = ""; fill.parentNode.style.display = "none";
-  line("> " + hops[cut] + ": PACKET INTEGRITY FAILURE", "bad");
-  line("> inbound session hijack detected // origin masked", "bad");
-  const s = el("div", "slam");
-  s.innerHTML = "<b>INTRUSION COUNTERMEASURE ENGAGED</b>TRACE VECTOR: ACTIVE<br>HOST FINGERPRINT: CAPTURED<br>HANDSHAKE: NULL-ROUTED // SESSION " + Math.random().toString(16).slice(2, 10).toUpperCase() + "<br>MANUAL OVERRIDE REQUIRED BEFORE TRACE COMPLETION";
-  stage.appendChild(s); s.classList.add("gl"); glitch(s, 1); badScreen("intrusion", true);
-  const b = el("button", null, "[ ENGAGE OVERRIDE ]"); stage.appendChild(b); b.focus();
+  line("> " + hops[cut] + ": REMOTE SHELL OPENED // ORIGIN MASKED", "bad");
+  line("> someone else is in your session.", "bad");
+  badScreen("intrusion", true);
+  startExfil(); laugh();
+  await say(pick(TAUNTS.open), 55);
+  const b = el("button", null, "[ CUT THE CONNECTION ]"); stage.appendChild(b); b.focus();
   b.onclick = () => { warpScreech(1.1, .9); stopDrone = drone(); triesLeft = dest.tries || 2; document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 500); startHack(); };
 }
 function jumpscare(){
@@ -371,19 +425,25 @@ function result(win){
   stop(); stage.innerHTML = ""; document.onkeydown = null;
   if (!win) { try { beep(110, .35); } catch(e){} }
   if (!win && --triesLeft > 0){
-    stage.appendChild(el("div", "bad", "FAILED. Trace at " + Math.round(100 * ((dest.tries||2) - triesLeft) / (dest.tries||2)) + "%."));
-    const b = el("button", null, "TRY AGAIN"); b.onclick = startHack; stage.appendChild(b); return;
+    exfilP = Math.min(97, exfilP + 25); laugh(); say(pick(TAUNTS.miss), 35);
+    stage.appendChild(el("div", "bad", "CONNECTION HELD. TRANSFER ACCELERATING."));
+    const b = el("button", null, "[ CUT THE CONNECTION ]"); b.onclick = startHack; stage.appendChild(b); return;
   }
   if (stopDrone){ stopDrone(); stopDrone = null; }
+  stopTroll();
   if (win){
     beep(880, .08); setTimeout(() => beep(1320, .12), 110); document.body.classList.remove("hacked");
-    stage.appendChild(el("div", "big", "OK"));
-    stage.appendChild(el("div", "reward", dest.win || "ACCESS GRANTED."));
+    $("exfil").style.display = "none";
+    say(pick(TAUNTS.win), 70).then(() => { $("troll").querySelector(".who").textContent = TROLL + " disconnected"; });
+    stage.appendChild(el("div", "big", "SEVERED"));
+    stage.appendChild(el("div", "reward", "INTRUDER DISCONNECTED. TRANSFER ABORTED."));
     if (dest.url){ const a = el("a", "btn", "[ CONTINUE ]"); a.href = dest.url; stage.appendChild(a); }
   } else {
-    const tr = el("div", "big bad huge gl", "TRACED"); stage.appendChild(tr);
+    const ex = $("exfil"); ex.querySelector(".eb div").style.width = "100%"; ex.querySelector(".lbl").textContent = "OUTBOUND TRANSFER // 100% // COMPLETE";
+    const tr = el("div", "big bad huge gl", "TAKEN"); stage.appendChild(tr);
     badScreen("traced"); glitch(tr, 2); bleedFrom(tr, .6);
-    stage.appendChild(el("div", "bad", dest.lose || "TRACE COMPLETE."));
+    stage.appendChild(el("div", "bad", "EXFILTRATED: " + pick(LOOT).toUpperCase()));
+    laugh(); setTimeout(laugh, 1300); say(pick(TAUNTS.lose), 60);
   }
 }
 function timerBar(seconds, onEnd){
