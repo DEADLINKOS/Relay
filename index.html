@@ -472,7 +472,7 @@ function gTiming(){
   raf = requestAnimationFrame(step);
   const stopT = timerBar(8 + need * 3.5, () => result(false));
   cleanup = () => { cancelAnimationFrame(raf); stopT(); };
-  b.onclick = () => { if (pos >= left && pos <= left + w){ hits++; beep(660 + hits * 90, .06); info.textContent = "LOCK THE SIGNAL IN THE BAND  [" + hits + "/" + need + "]"; if (hits >= need) return result(true); place(); } else result(false); };
+  b.onclick = () => { if (pos >= left && pos <= left + w){ hits++; beep(660 + hits * 90, .06); info.textContent = "LOCK THE SIGNAL IN THE BAND  [" + hits + "/" + need + "]"; if (hits >= need) return result(true); place(); } else { hits = 0; beep(140, .15); info.textContent = "LOCK THE SIGNAL IN THE BAND  [0/" + need + "]"; info.style.color = "#ff3344"; setTimeout(() => info.style.color = "", 200); place(); } };
   document.onkeydown = e => { if (e.code === "Space"){ e.preventDefault(); b.click(); } };
 }
 function gMemory(){
@@ -497,7 +497,7 @@ function gMemory(){
   cleanup = () => timers.forEach(clearTimeout);
   function press(ki){
     keys[ki].classList.add("lit"); setTimeout(() => keys[ki].classList.remove("lit"), 120);
-    if (ki !== seq[input]) return result(false);
+    if (ki !== seq[input]){ input = 0; beep(140, .15); info.textContent = "REPEAT IT  // RESET"; info.style.color = "#ff3344"; setTimeout(() => { info.textContent = "REPEAT IT"; info.style.color = ""; }, 500); return; }
     if (++input === seq.length) setTimeout(() => result(true), 200);
   }
 }
@@ -518,7 +518,7 @@ function gGrid(){
     vals.forEach((v, i) => { if (!cells[i]){ cells[i] = el("div", "key", ""); cells[i].style.width = cells[i].style.height = "46px"; cells[i].style.fontSize = "17px"; g.appendChild(cells[i]); cells[i].onclick = () => pick(i); } cells[i].textContent = v; });
   };
   function pick(i){
-    if (cells[i].textContent !== targets[got]) return result(false);
+    if (cells[i].textContent !== targets[got]){ got = 0; beep(140, .15); upd(); info.style.color = "#ff3344"; setTimeout(() => info.style.color = "", 200); fill(); return; }
     beep(700 + got * 80, .05); got++; upd();
     if (got >= need) return result(true);
     fill();                                                   // new board after each correct pick
