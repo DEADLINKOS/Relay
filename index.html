@@ -83,7 +83,7 @@ function line(text, cls){ const s = el("span", cls, text + "\n"); log.appendChil
 const name = (new URLSearchParams(location.search).get("go") || "").toLowerCase();
 const dest = Object.assign({}, (typeof DESTINATIONS !== "undefined" && DESTINATIONS[name]) || { type: "dead" });
 if (typeof ALL_OPEN !== "undefined" && ALL_OPEN && dest.url && !dest.keepFate) dest.type = "go";
-if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate){
+if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.type === "go" && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate && Math.random() < (typeof HACK_CHANCE !== "undefined" ? HACK_CHANCE : 1)){
   dest.type = "hack"; dest.game = ["type", "timing", "memory", "grid"][Math.floor(Math.random() * 4)];
   dest.difficulty = 1 + Math.floor(Math.random() * 3); dest.tries = 2;
 }

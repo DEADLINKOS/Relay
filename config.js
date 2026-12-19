@@ -11,11 +11,12 @@
 // ALL_OPEN = true: every destination simply forwards to its page (fates below are kept for later).
 // Set it to false to switch the hacks, seizures, dead links, and static back on.
 // A destination with  keepFate: true  keeps its fate even while ALL_OPEN is on.
-const ALL_OPEN = true;
+const ALL_OPEN = false;
 
-// HACK_WEB = true: every GoSearch site (anything under PAGES) throws an intrusion + random hack first.
-// Win = continue to the page. Hub apps (GoSearch, DEADDROP_, markets, job apps) are not affected.
+// HACK_WEB = true: any OPEN ("go") GoSearch site has a HACK_CHANCE of throwing an intrusion + random hack first.
+// Win = continue to the page. Closed sites stay closed. Hub apps (GoSearch, DEADDROP_, markets, job apps) are not affected.
 const HACK_WEB = true;
+const HACK_CHANCE = 0.35; // 0 = never, 1 = every time
 
 const SPEED = { min: 0.6, max: 3.5 };
 const STALL_CHANCE = 0.15;
@@ -29,27 +30,27 @@ const DESTINATIONS = {
   deaddrop:  { type: "go", url: "deaddrop/", speed: [2.5, 4.5] }, // DEADDROP_ lives in the deaddrop/ folder next to the Relay
 
   // ---- AMNESIA_OS market apps (top-level Sites pages) ----
-  haven:     { type: "static", url: SITE + "haven", speed: [0.3, 0.6] },     // suspiciously fast
-  omegahold: { type: "dead", url: SITE + "omegahold", speed: [1.0, 3.0] },
+  haven:     { type: "go", url: SITE + "haven", speed: [0.3, 0.6] },     // suspiciously fast
+  omegahold: { type: "go", url: SITE + "omegahold", speed: [1.0, 3.0] },
 
   // ---- Job apps ----
   "jcode-bar": { type: "go", url: SITE + "jcode-bar", speed: [0.6, 1.4] },   // official, steady
   taskat:      { type: "go", url: SITE + "taskat",    speed: [1.0, 3.5] },   // shady, unpredictable
 
   // ---- GoSearch entries 1-11 ----
-  "slay-dragon":    { type: "dead", url: PAGES + "slay-dragon" },
-  "cannabis-world": { type: "static", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
-  "cotton-road":    { type: "dead", url: PAGES + "cotton-road" },                    // the big trusted market
-  "the-fence":      { type: "dead", url: PAGES + "the-fence" },
+  "slay-dragon":    { type: "go", url: PAGES + "slay-dragon" },
+  "cannabis-world": { type: "go", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
+  "cotton-road":    { type: "go", url: PAGES + "cotton-road" },                    // the big trusted market
+  "the-fence":      { type: "go", url: PAGES + "the-fence" },
   "passes-n-cards": {
-    type: "static", title: "BREACH // Passes n Cards vendor vault",
+    type: "go", title: "BREACH // Passes n Cards vendor vault",
     game: "type", difficulty: 1, tries: 2,
     url: PAGES + "passes-n-cards",
   },
-  "hot-burners":    { type: "static", url: PAGES + "hot-burners" },
-  "little-helper":  { type: "static", url: PAGES + "little-helper" },                                            // unreachable for now
-  "death-log":      { type: "static", url: PAGES + "death-log", speed: [3, 5] },        // slow and heavy
-  "forgive-me":     { type: "dead", url: PAGES + "forgive-me" },
+  "hot-burners":    { type: "go", url: PAGES + "hot-burners" },
+  "little-helper":  { type: "go", url: PAGES + "little-helper" },                                            // unreachable for now
+  "death-log":      { type: "go", url: PAGES + "death-log", speed: [3, 5] },        // slow and heavy
+  "forgive-me":     { type: "go", url: PAGES + "forgive-me" },
   "heavens-smile":  { type: "static", url: PAGES + "heavens-smile", speed: [0.2, 0.5] }, // too fast: honeypot clue
   "zero-day":       {
     type: "go", title: "BREACH // Zero Day exploit locker",
