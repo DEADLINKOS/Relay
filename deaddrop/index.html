@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEADDROP_</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#9a9a9a;font:15px/1.6 "Courier New",monospace;overflow:hidden}
+  body{transition:background 3s}
+  #wrap{position:absolute;left:50%;top:24vh;transform:translateX(-50%);width:min(680px,90vw)}
+  #hdr{font-size:11px;letter-spacing:3px;color:#444;margin-bottom:40px;white-space:pre}
+  #prompt{color:#bdbdbd;letter-spacing:1px;min-height:1.6em}
+  .cur{display:inline-block;width:.6em;background:#bdbdbd;animation:b 1.1s steps(1) infinite}
+  @keyframes b{50%{opacity:0}}
+  #row{display:flex;align-items:center;margin-top:18px;border-bottom:1px solid #2a2a2a}
+  #row span{color:#555;margin-right:10px}
+  #in{flex:1;background:transparent;border:0;outline:0;color:#e6e6e6;font:inherit;letter-spacing:2px;padding:8px 0;text-transform:uppercase;caret-color:#e6e6e6}
+  #out{margin-top:22px;min-height:3.2em;white-space:pre-wrap;color:#7a7a7a}
+  #out.bad{color:#a33}
+  #out.ok{color:#cfcfcf}
+  #foot{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:2px;color:#262626}
+  /* the Index: the page bleeds */
+  body{transition:background 20s}
+  body.red{background:#070000}
+  body.red #hdr,body.red #prompt,body.red #out,body.red #in,body.red #row span,body.red #foot{color:#6e0000;text-shadow:0 1px 1px #3a0000,0 3px 6px rgba(90,0,0,.6);transition:color 14s,text-shadow 14s}
+  body.red .cur{background:#6e0000}
+  body.red #row{border-color:#4a0000;transition:border-color 5s}
+  #blood{position:fixed;inset:0;pointer-events:none;z-index:5}
+</style>
+</head><body>
+<canvas id="blood"></canvas>
+<div id="wrap">
+  <div id="hdr">DEADDROP_ // CUSTODIAL INTAKE NODE 04 // TLS-EPHEMERAL</div>
+  <div id="prompt"></div>
+  <div id="row"><span>&gt;</span><input id="in" autocomplete="off" spellcheck="false" maxlength="120"></div>
+  <div id="out"></div>
+</div>
+<div id="foot">CHAIN-OF-CUSTODY ENFORCED // SUBMISSIONS ARE NON-REVOCABLE // ALL SESSIONS RETAINED</div>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const inp = $("in"), out = $("out"), prompt = $("prompt");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const norm = s => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+let busy = false;
+
+async function sha(s){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+async function type(el, text, speed){
+  el.textContent = "";
+  for (const ch of text){ el.textContent += ch; await sleep(speed + (ch === " " ? speed : 0) + Math.random() * speed); }
+}
+async function setPrompt(){
+  await type(prompt, "AWAITING ARTIFACT. SUBMIT CUSTODY STRING FOR INTAKE VERIFICATION", 28);
+  prompt.insertAdjacentHTML("beforeend", ' <span class="cur">&nbsp;</span>');
+  inp.focus();
+}
+function ref(){ const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let r = ""; for (let i = 0; i < 3; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
+
+inp.addEventListener("keydown", async e => {
+  if (e.key !== "Enter" || busy) return;
+  const raw = inp.value; if (!norm(raw)) return;
+  busy = true; inp.disabled = true; out.className = ""; 
+  await type(out, "VERIFYING . . .", 60); await sleep(700 + Math.random() * 900);
+  const h = await sha(norm(raw));
+  if (typeof INDEX_HASH !== "undefined" && h === INDEX_HASH) return theIndex();
+  const job = (typeof JOBS !== "undefined") && JOBS[h];
+  if (job){
+    out.className = "ok";
+    await type(out, "ARTIFACT LOGGED.\nREF " + job + " // " + ref() + " // CUSTODY ACCEPTED", 22);
+  } else {
+    out.className = "bad";
+    await type(out, WRONG[Math.floor(Math.random() * WRONG.length)], 55);
+  }
+  inp.value = ""; inp.disabled = false; inp.focus(); busy = false;
+});
+
+// ---------- blood ----------
+const cv = $("blood"), cx = cv.getContext("2d"); let drips = [], bleeding = false;
+function fit(){ cv.width = innerWidth; cv.height = innerHeight; }
+addEventListener("resize", fit); fit();
+function glyphPoints(){
+  const pts = [], walker = document.createTreeWalker($("wrap"), NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()){
+    const n = walker.currentNode;
+    for (let i = 0; i < n.length; i++){
+      if (!n.data[i].trim()) continue;
+      const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1);
+      const b = r.getBoundingClientRect(); if (b.width) pts.push([b.left + b.width / 2, b.bottom - 3]);
+    }
+  }
+  const row = $("row").getBoundingClientRect();
+  for (let x = row.left; x < row.right; x += 22) pts.push([x, row.bottom]);
+  return pts;
+}
+function spawn(x, y, big){
+  if (drips.length > 110) return;
+  drips.push({ x: x + (Math.random() - .5) * 2, y0: y, len: 0, age: 0,
+               swell: 1500 + Math.random() * 5000,                 // ms a bead gathers before it lets go
+               w: big ? 3 + Math.random() * 3.5 : 1.4 + Math.random() * 2.4,
+               v: .04 + Math.random() * .16,                        // px per frame: a crawl
+               max: 60 + Math.random() * (big ? innerHeight * 1.1 : 520), wob: Math.random() * 6.28 });
+}
+let lastT = 0;
+function draw(t){
+  const dt = lastT ? Math.min(64, t - lastT) : 16, k = dt / 16; lastT = t;
+  cx.clearRect(0, 0, cv.width, cv.height);
+  for (const d of drips){
+    d.age += dt;
+    const g0 = Math.min(1, d.age / d.swell);                          // bead size 0..1 while gathering
+    if (d.age > d.swell && d.len < d.max){
+      let step = d.v * k * (0.3 + Math.random() * 1.4);
+      if (Math.random() < .0025 * k) d.slip = 40 + Math.random() * 90;   // sudden slip
+      if (d.slip > 0){ step += .9 * k; d.slip -= k * 16; }
+      if (Math.random() < .004 * k) d.hold = 800 + Math.random() * 3000; // catches and hangs
+      if (d.hold > 0){ d.hold -= dt; step = 0; }
+      d.len += step; d.v *= Math.pow(.9993, k);
+    }
+    const tip = d.y0 + d.len, wx = d.x + Math.sin(d.wob + d.len * .015) * .7, w = d.w * (0.35 + 0.65 * g0);
+    if (d.len > 1){
+      const g = cx.createLinearGradient(0, d.y0, 0, tip);
+      g.addColorStop(0, "rgba(55,0,0,.95)"); g.addColorStop(1, "rgba(110,0,2,.96)");
+      cx.strokeStyle = g; cx.lineWidth = w * .8; cx.lineCap = "round";
+      cx.beginPath(); cx.moveTo(d.x, d.y0); cx.quadraticCurveTo(d.x, (d.y0 + tip) / 2, wx, tip); cx.stroke();
+    }
+    const bead = w * (d.len > 1 ? 1 : 0.8 + 0.6 * g0);
+    cx.fillStyle = "rgba(118,0,3,.97)"; cx.beginPath(); cx.ellipse(wx, tip + bead * .5, bead * .9, bead * 1.25, 0, 0, 6.29); cx.fill();
+    cx.fillStyle = "rgba(255,140,140,.10)"; cx.beginPath(); cx.arc(wx - bead * .3, tip + bead * .2, bead * .3, 0, 6.29); cx.fill();
+  }
+  cx.fillStyle = "rgba(55,0,0,.9)"; cx.fillRect(0, 0, cv.width, Math.min(5, drips.length / 30));
+  if (bleeding) requestAnimationFrame(draw);
+}
+async function theIndex(){
+  inp.value = ""; out.className = ""; out.textContent = "";
+  bleeding = true; document.body.classList.add("red"); requestAnimationFrame(draw);
+  let pts = glyphPoints();
+  const ooze = setInterval(() => {
+    const p = pts[Math.floor(Math.random() * pts.length)]; if (p && Math.random() < .8) spawn(p[0], p[1], false);
+    if (Math.random() < .18) spawn(Math.random() * innerWidth, 0, true);
+  }, 650);
+  const lines = ["INDEX FRAGMENT SET VERIFIED.", "CUSTODY TRANSFER INITIATED.", "SUBJECT REASSIGNED: ASSET."];
+  for (const l of lines){ const d = document.createElement("div"); out.appendChild(d); await type(d, l, 130); pts = glyphPoints(); await sleep(3500); }
+  $("hdr").textContent = "BLACK INDEX // NODE 00";
+  $("foot").textContent = "DO NOT CLOSE THIS WINDOW";
+  pts = glyphPoints();
+  await sleep(20000);
+  if (typeof INDEX_DESTINATION !== "undefined" && INDEX_DESTINATION){ clearInterval(ooze); location.replace(INDEX_DESTINATION); }
+}
+setPrompt();
+</script>
+</body></html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AMNESIA_ // relay</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#000;color:#33ff66;font-family:"Courier New",monospace}
+  #wrap{max-width:720px;margin:0 auto;padding:40px 20px}
+  #log{white-space:pre-wrap;font-size:15px;line-height:1.6;min-height:200px}
+  .warn{color:#ffb000}.bad{color:#ff3344}.dim{color:#1f9944}
+  .bar{height:4px;background:#0a2a14;margin:14px 0}.bar div{height:100%;width:0;background:#33ff66;transition:width .15s linear}
+  #stage{text-align:center;margin-top:20px}
+  .big{font-size:38px;letter-spacing:8px;margin:14px 0;color:#fff}
+  .timer{height:6px;background:#133;margin:12px auto;width:80%}.timer div{height:100%;background:#ff3344;width:100%}
+  input{background:#000;border:1px solid #33ff66;color:#33ff66;font:24px "Courier New",monospace;text-align:center;letter-spacing:6px;width:240px;padding:6px;text-transform:uppercase}
+  .track{position:relative;height:36px;width:85%;margin:22px auto;background:#111;border:1px solid #33ff66}
+  .zone{position:absolute;top:0;bottom:0;background:rgba(51,255,102,.35)}
+  .needle{position:absolute;top:-4px;bottom:-4px;width:4px;background:#ff3344}
+  .keys{display:flex;gap:12px;justify-content:center;margin:18px 0}
+  .key{width:60px;height:60px;border:1px solid #33ff66;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;user-select:none}
+  .key.lit{background:#33ff66;color:#000}
+  button,.btn{background:#33ff66;color:#000;border:0;font:bold 16px "Courier New",monospace;padding:9px 18px;cursor:pointer;margin-top:12px;text-decoration:none;display:inline-block}
+  .reward{color:#ffb000;margin-top:14px;white-space:pre-wrap}
+  .seized{background:#0b1530;color:#e9eefc;font-family:Georgia,serif;padding:30px 20px;border:6px double #c9a64a;text-align:center}
+  .seal{font-size:60px;width:104px;height:104px;line-height:104px;margin:0 auto 10px;border:4px solid #c9a64a;border-radius:50%;background:#132148}
+  .seized h1{font-size:24px;letter-spacing:2px}
+  .mono{font-family:"Courier New",monospace;font-size:12px;color:#aab4d4}
+  .blink{animation:b 1.2s steps(1) infinite}@keyframes b{50%{opacity:0}}
+  /* ---- intrusion ---- */
+  #scare{position:fixed;inset:0;z-index:99;display:none;background:#000}
+  #scare canvas{position:absolute;inset:0;width:100%;height:100%}
+  #scare svg{position:absolute;left:50%;top:50%;width:min(78vw,78vh);height:min(78vw,78vh);transform:translate(-50%,-50%);display:none}
+  #scare.inv{filter:invert(1)}
+  body.hacked{background:#050000;color:#ff3344}
+  body.hacked .dim{color:#7a1a22} body.hacked #log{color:#ff3344;min-height:0}
+  body.hacked .bar div{background:#ff3344} body.hacked .bar{background:#2a0508}
+  body.hacked input,body.hacked .track,body.hacked .key{border-color:#ff3344;color:#ff3344}
+  body.hacked .key.lit{background:#ff3344;color:#000} body.hacked .zone{background:rgba(255,51,68,.35)}
+  body.hacked button,body.hacked .btn{background:#ff3344}
+  .slam{border:2px solid #ff3344;padding:18px;margin:10px auto;max-width:560px;text-align:left;font-size:13px;line-height:1.7;letter-spacing:1px}
+  .slam b{display:block;font-size:20px;letter-spacing:4px;margin-bottom:8px;color:#fff}
+  .shake{animation:sh .09s infinite}@keyframes sh{0%{transform:translate(0,0)}25%{transform:translate(6px,-4px)}50%{transform:translate(-5px,3px)}75%{transform:translate(3px,5px)}}
+  /* ---- bad screens ---- */
+  body.bad::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+  body.bad::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:49;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%)}
+  #tv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.13;image-rendering:pixelated;display:none}
+  #gore{position:fixed;inset:0;pointer-events:none;z-index:40}
+  #wrap{position:relative;z-index:2}
+  .gl{position:relative}
+  .gl.hit{text-shadow:-3px 0 rgba(255,0,60,.9),3px 0 rgba(0,255,255,.7)!important}
+  .big.huge{font-size:96px;letter-spacing:14px;color:#ff3344}
+</style>
+</head>
+<body>
+<canvas id="tv"></canvas><canvas id="gore"></canvas>
+<div id="scare"><canvas id="noise"></canvas>
+<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#e00" stroke-width="6"/><circle cx="100" cy="100" r="78" fill="none" stroke="#e00" stroke-width="2"/>
+<path d="M38 100 Q100 44 162 100 Q100 156 38 100Z" fill="#100" stroke="#e00" stroke-width="5"/><circle cx="100" cy="100" r="22" fill="#e00"/><circle cx="100" cy="100" r="9" fill="#000"/>
+<path d="M30 70 L170 132 M28 82 L172 118 M40 140 L160 58 M52 150 L150 48" stroke="#000" stroke-width="7"/><path d="M34 72 L166 130 M44 142 L158 60" stroke="#e00" stroke-width="1.5"/>
+<text x="100" y="186" fill="#e00" font-size="11" text-anchor="middle" font-family="Courier New" letter-spacing="3">COUNTERMEASURE 7</text></svg></div>
+<div id="wrap">
+  <div id="log"></div>
+  <div class="bar"><div id="fill"></div></div>
+  <div id="stage"></div>
+</div>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const log = $("log"), fill = $("fill"), stage = $("stage");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+function el(tag, cls, text){ const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+function line(text, cls){ const s = el("span", cls, text + "\n"); log.appendChild(s); }
+
+const name = (new URLSearchParams(location.search).get("go") || "").toLowerCase();
+const dest = Object.assign({}, (typeof DESTINATIONS !== "undefined" && DESTINATIONS[name]) || { type: "dead" });
+if (typeof ALL_OPEN !== "undefined" && ALL_OPEN && dest.url && !dest.keepFate) dest.type = "go";
+if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate){
+  dest.type = "hack"; dest.game = ["type", "timing", "memory", "grid"][Math.floor(Math.random() * 4)];
+  dest.difficulty = 1 + Math.floor(Math.random() * 3); dest.tries = 2;
+}
+
+async function route(){
+  const [mn, mx] = dest.speed || [SPEED.min, SPEED.max];
+  const total = rand(mn, mx) * 1000;
+  const hops = ["entry relay", "middle relay", "exit relay"];
+  line("AMNESIA_ relay // destination: " + (name || "(none)"), "dim");
+  const stallAt = Math.random() < STALL_CHANCE ? Math.floor(rand(0, 3)) : -1;
+  for (let i = 0; i < 3; i++){
+    line("> connecting to " + hops[i] + " [" + (i+1) + "/3]...");
+    await sleep(total / 3);
+    if (i === stallAt){
+      line("  " + hops[i] + " not responding. retrying...", "warn");
+      await sleep(rand(1500, 4000));
+    }
+    fill.style.width = ((i+1) * 33.4) + "%";
+  }
+}
+
+async function run(){
+  if (dest.type === "static"){
+    line("AMNESIA_ relay // destination: " + name, "dim");
+    for (let i = 1; i <= 3; i++){ line("> connecting to exit relay... attempt " + i); await sleep(rand(900, 1800)); line("  connection reset.", "bad"); }
+    line("\nDestination unreachable.", "warn");
+    badScreen("static");
+    const rb = el("button", null, "[ RETRY ]"); stage.appendChild(rb);
+    rb.onclick = async () => { rb.disabled = true; line("> connecting to exit relay... attempt " + (4 + Math.floor(Math.random() * 90))); await sleep(rand(700, 1500)); line("  connection reset.", "bad"); line("\nDestination unreachable.", "warn"); rb.disabled = false; };
+    return;
+  }
+  if (dest.type === "hack") return intrusion();
+  await route();
+  if (dest.type === "go"){
+    line("> handshake ok. entering.", "dim");
+    await sleep(250);
+    location.replace(dest.url);
+  } else if (dest.type === "dead"){
+    line("> exit relay reports: no such site.", "bad");
+    const big = el("div", "big huge gl", "404_"); stage.appendChild(big);
+    badScreen("dead"); glitch(big, 1);
+    const rb = el("button", null, "[ RETRY ]"); stage.appendChild(rb);
+    rb.onclick = () => { glitch(big, 3); setTimeout(() => glitch(big, 1), 600); };
+  } else if (dest.type === "seized"){
+    showSeized();
+  } else if (dest.type === "hack"){
+    line("> firewall detected. manual override required.", "warn");
+    await sleep(400);
+    triesLeft = dest.tries || 2;
+    startHack();
+  }
+}
+
+function showSeized(){
+  log.style.display = "none"; fill.parentNode.style.display = "none";
+  const b = el("div", "seized");
+  b.appendChild(el("div", "seal", "\u{1F441}"));
+  b.appendChild(el("h1", null, "THIS HIDDEN SITE HAS BEEN SEIZED"));
+  b.appendChild(el("p", null, "The domain and servers for " + (dest.site || name.toUpperCase()) + " have been seized by " + AGENCY + " as part of a coordinated action. All user records, messages, and wallets are now in our custody."));
+  b.appendChild(el("p", "mono", dest.caseNo || ""));
+  b.appendChild(el("p", "mono blink", "We logged your last visit."));
+  stage.appendChild(b);
+  b.classList.add("gl");
+  const ack = el("button", null, "[ ACKNOWLEDGE NOTICE ]"); ack.style.background = "#c9a64a"; stage.appendChild(ack);
+  ack.onclick = () => { ack.remove(); glitch(b, 3); };
+  badScreen("seized"); glitch(b, 1);
+}
+
+// ---------- sound (synthesized, no files) ----------
+let AC = null;
+function ac(){ if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; }
+function noiseBurst(dur, gain){
+  const c = ac(), n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .02 ? 1 : .6);
+  n.buffer = b; const g = c.createGain(); g.gain.setValueAtTime(gain, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur);
+  const f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 700; n.connect(f); f.connect(g); g.connect(c.destination); n.start();
+}
+function screech(dur, gain){
+  const c = ac(), t = c.currentTime, out = c.createGain(); out.gain.setValueAtTime(gain, t); out.gain.exponentialRampToValueAtTime(.001, t + dur);
+  const ds = c.createWaveShaper(), curve = new Float32Array(1024); for (let i = 0; i < 1024; i++){ const x = i / 512 - 1; curve[i] = Math.tanh(x * 9); } ds.curve = curve;
+  ds.connect(out); out.connect(c.destination);
+  [1, 1.06, 1.41, 2.03].forEach((m, i) => { const o = c.createOscillator(); o.type = i % 2 ? "sawtooth" : "square";
+    o.frequency.setValueAtTime(1400 * m, t); o.frequency.exponentialRampToValueAtTime(90 * m, t + dur);
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 31 + i * 7; lg.gain.value = 140 * m; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + dur);
+    o.connect(ds); o.start(t); o.stop(t + dur); });
+  const sub = c.createOscillator(), sg = c.createGain(); sub.type = "sine"; sub.frequency.setValueAtTime(70, t); sub.frequency.exponentialRampToValueAtTime(28, t + dur);
+  sg.gain.setValueAtTime(gain * 1.6, t); sg.gain.exponentialRampToValueAtTime(.001, t + dur); sub.connect(sg); sg.connect(c.destination); sub.start(t); sub.stop(t + dur);
+  noiseBurst(Math.min(dur, .8), gain * .8);
+}
+function warpScreech(dur, gain){
+  const c = ac(), sr = c.sampleRate, L = Math.floor(sr * dur), raw = new Float32Array(L);
+  // 1. a throat-like scream: detuned saws through jittering formants, ring-modulated, clipped
+  let ph = [0, 0, 0, 0], f = 1150, fw = 0, rm = 0;
+  for (let i = 0; i < L; i++){
+    if (i % 64 === 0){ fw += (Math.random() - .5) * 90; fw *= .97; f = Math.max(500, Math.min(2600, 1150 + fw + Math.sin(i / sr * 37) * 160)); }
+    let v = 0;
+    [1, 1.013, .497, 1.51].forEach((m, k) => { ph[k] += f * m / sr; ph[k] -= Math.floor(ph[k]); v += (ph[k] * 2 - 1) * (k === 2 ? .8 : .5); });
+    rm += (70 + 60 * Math.sin(i / sr * 3)) / sr; v *= Math.sin(rm * 6.283) * .7 + .5;
+    v += (Math.random() * 2 - 1) * .35;
+    raw[i] = Math.tanh(v * 3.5);
+  }
+  // 2. corrupt it: chop into 15-90 ms chunks, then stutter, reverse, drop out, pitch-jump, bit-crush
+  const out = new Float32Array(L); let w = 0, prev = 0, prevLen = 800;
+  while (w < L){
+    const len = Math.floor(sr * (.015 + Math.random() * .075)), r = Math.random();
+    let src = w, step = 1, rev = false, amp = 1;
+    if (r < .22){ src = prev; }                        // stutter: replay the last chunk
+    else if (r < .32){ rev = true; }                   // play backwards
+    else if (r < .38){ amp = 0; }                      // dead air
+    else if (r < .55){ step = [.5, 1.7, 2.3, .37][Math.floor(Math.random() * 4)]; }  // pitch jump
+    const bits = 3 + Math.floor(Math.random() * 4), q = Math.pow(2, bits), hold = 1 + Math.floor(Math.random() * 18);
+    let held = 0;
+    for (let j = 0; j < len && w + j < L; j++){
+      let idx = Math.floor(src + (rev ? (len - j) : j) * step) % L;
+      if (j % hold === 0) held = Math.round(raw[idx] * q) / q;             // sample-and-hold + crush
+      out[w + j] = held * amp;
+    }
+    prev = w; prevLen = len; w += len;
+  }
+  const b = c.createBuffer(1, L, sr); b.copyToChannel(out, 0);
+  const n = c.createBufferSource(); n.buffer = b;
+  const g = c.createGain(); g.gain.setValueAtTime(gain, c.currentTime); g.gain.setValueAtTime(gain, c.currentTime + dur * .85); g.gain.linearRampToValueAtTime(0, c.currentTime + dur);
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 12;
+  n.connect(g); g.connect(comp); comp.connect(c.destination); n.start();
+  // sub thump under it
+  const o = c.createOscillator(), og = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(55, c.currentTime); o.frequency.exponentialRampToValueAtTime(30, c.currentTime + .6);
+  og.gain.setValueAtTime(gain * 1.4, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .7); o.connect(og); og.connect(c.destination); o.start(); o.stop(c.currentTime + .8);
+}
+function drone(){
+  const c = ac(), t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + 2);
+  [41, 43.3, 61.7].forEach(f => { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 220; o.connect(lp); lp.connect(g); o.start(t); });
+  g.connect(c.destination); return () => g.gain.linearRampToValueAtTime(0, c.currentTime + .4);
+}
+function beep(f, dur){ const c = ac(), o = c.createOscillator(), g = c.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.08, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur); }
+
+// ---------- bad screens: score, static, glitch, blood ----------
+let scoreOn = false;
+function score(kind){
+  if (scoreOn) return; scoreOn = true;
+  const start = () => {
+    const c = ac(), t = c.currentTime, master = c.createGain(); master.gain.setValueAtTime(0, t); master.gain.linearRampToValueAtTime(kind === "static" ? .18 : .26, t + 3);
+    const comp = c.createDynamicsCompressor(); master.connect(comp); comp.connect(c.destination);
+    // low hum: two detuned saws beating against each other, plus mains buzz
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = kind === "seized" ? 300 : 180; lp.Q.value = 6; lp.connect(master);
+    const base = {dead: 36.7, static: 49, seized: 41.2, traced: 34.6, intrusion: 38.9}[kind] || 40;
+    [1, 1.007, 1.5, 0.5].forEach((m, i) => { const o = c.createOscillator(); o.type = i === 3 ? "sine" : "sawtooth"; o.frequency.value = base * m; const g = c.createGain(); g.gain.value = i === 3 ? .9 : .35; o.connect(g); g.connect(lp); o.start(); });
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .09; lg.gain.value = 120; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    const hum = c.createOscillator(), hg = c.createGain(); hum.type = "square"; hum.frequency.value = 60; hg.gain.value = .025; hum.connect(hg); hg.connect(master); hum.start();
+    // hiss bed for static
+    if (kind === "static"){ const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; n.loop = true; const ng = c.createGain(); ng.gain.value = .12; const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3000; n.connect(bp); bp.connect(ng); ng.connect(master); n.start(); }
+    // the music: sparse dissonant tones that ring out in the dark
+    const notes = [base * 8, base * 8 * 1.414, base * 8 * 1.059, base * 12, base * 16 * 1.06];
+    (function bell(){
+      const f = notes[Math.floor(Math.random() * notes.length)], o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), now = c.currentTime;
+      o.type = "sine"; o2.type = "triangle"; o.frequency.value = f; o2.frequency.value = f * 2.76;
+      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.09, now + .02); g.gain.exponentialRampToValueAtTime(.0008, now + 6);
+      o.connect(g); o2.connect(g); g.connect(master); o.start(now); o2.start(now); o.stop(now + 6.2); o2.stop(now + 6.2);
+      setTimeout(bell, 2600 + Math.random() * 6000);
+    })();
+    // a slow heartbeat under the traced / intrusion screens
+    if (kind === "traced" || kind === "intrusion") (function beat(){ const now = c.currentTime; [0, .28].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(58, now + d); o.frequency.exponentialRampToValueAtTime(34, now + d + .18); g.gain.setValueAtTime(.5, now + d); g.gain.exponentialRampToValueAtTime(.001, now + d + .22); o.connect(g); g.connect(master); o.start(now + d); o.stop(now + d + .25); }); setTimeout(beat, 1300); })();
+  };
+  // browsers only allow sound after a click or key on this page: start now if allowed, else on the first one
+  try { const c = ac(); if (c.state === "running") return start(); } catch(e){}
+  const go = () => { document.removeEventListener("pointerdown", go, true); document.removeEventListener("keydown", go, true); try { ac(); start(); } catch(e){} };
+  document.addEventListener("pointerdown", go, true); document.addEventListener("keydown", go, true);
+}
+function tvStatic(){
+  const cv = $("tv"), cx = cv.getContext("2d"); cv.style.display = "block"; cv.width = 240; cv.height = Math.round(240 * innerHeight / innerWidth);
+  const img = cx.createImageData(cv.width, cv.height);
+  (function f(){ for (let i = 0; i < img.data.length; i += 4){ const v = Math.random() * 255; img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255; }
+    cx.putImageData(img, 0, 0); if (Math.random() < .05){ cx.fillStyle = "rgba(255,255,255,.6)"; cx.fillRect(0, Math.random() * cv.height, cv.width, 2 + Math.random() * 6); }
+    setTimeout(() => requestAnimationFrame(f), 50); })();
+}
+function badScreen(kind, still){
+  document.body.classList.add("bad");
+  if (kind === "static") tvStatic();
+  score(kind);
+  if (still) return;
+  // the whole page occasionally tears
+  setInterval(() => { if (Math.random() < .18){ const w = $("wrap"); w.style.transform = "translate(" + ((Math.random() - .5) * 14) + "px," + ((Math.random() - .5) * 4) + "px) skewX(" + ((Math.random() - .5) * 6) + "deg)"; w.style.filter = Math.random() < .3 ? "invert(1)" : "none"; setTimeout(() => { w.style.transform = ""; w.style.filter = ""; }, 60 + Math.random() * 120); } }, 400);
+}
+function glitch(node, level){
+  if (node._gl) clearInterval(node._gl);
+  node._gl = setInterval(() => {
+    if (Math.random() > .25 * level) return;
+    node.classList.add("hit");
+    const a = Math.random() * 80, b2 = a + 4 + Math.random() * 18;
+    node.style.clipPath = Math.random() < .5 ? "inset(" + a + "% 0 " + (100 - b2) + "% 0)" : "none";
+    node.style.transform = "translateX(" + ((Math.random() - .5) * 18 * level) + "px)";
+    setTimeout(() => { node.classList.remove("hit"); node.style.clipPath = ""; node.style.transform = ""; }, 50 + Math.random() * 110);
+  }, 180);
+}
+let gore = null;
+function bleedFrom(node, rate){
+  if (!gore){
+    const cv = $("gore"), cx = cv.getContext("2d"); cv.width = innerWidth; cv.height = innerHeight;
+    gore = { cx, drips: [], srcs: [], last: 0 };
+    (function draw(t){
+      const dt = gore.last ? Math.min(64, t - gore.last) : 16, k = dt / 16; gore.last = t; cx.clearRect(0, 0, cv.width, cv.height);
+      for (const d of gore.drips){
+        d.age += dt; const g0 = Math.min(1, d.age / d.swell);
+        if (d.age > d.swell && d.len < d.max){ let st = d.v * k * (.3 + Math.random() * 1.4); if (Math.random() < .003 * k) d.hold = 600 + Math.random() * 2500; if (d.hold > 0){ d.hold -= dt; st = 0; } d.len += st; }
+        const tip = d.y + d.len, w = d.w * (.35 + .65 * g0);
+        if (d.len > 1){ cx.strokeStyle = "rgba(100,0,4,.95)"; cx.lineWidth = w * .8; cx.lineCap = "round"; cx.beginPath(); cx.moveTo(d.x, d.y); cx.lineTo(d.x, tip); cx.stroke(); }
+        cx.fillStyle = "rgba(125,0,6,.97)"; cx.beginPath(); cx.ellipse(d.x, tip + w * .5, w * .9, w * 1.25, 0, 0, 6.29); cx.fill();
+      }
+      requestAnimationFrame(draw);
+    })(0);
+    setInterval(() => {
+      for (const s of gore.srcs){ if (gore.drips.length > 25 || Math.random() > .35 * s.rate) continue;
+        const r = s.node.getBoundingClientRect(); if (!r.width) continue;
+        gore.drips.push({ x: r.left + Math.random() * r.width, y: r.bottom - 4 - Math.random() * r.height * .5, len: 0, age: 0, swell: 1200 + Math.random() * 4000, w: 1.4 + Math.random() * 2.6, v: .05 + Math.random() * .2, max: 40 + Math.random() * 380 }); }
+    }, 500);
+  }
+  gore.srcs.push({ node, rate });
+}
+
+// ---------- intrusion: the jumpscare ----------
+let stopDrone = null;
+async function intrusion(){
+  // looks like a normal connection, then cuts out mid-hop
+  const [mn, mx] = dest.speed || [SPEED.min, SPEED.max], per = rand(mn, mx) * 1000 / 3, cut = Math.floor(rand(0, 2.99));
+  const hops = ["entry relay", "middle relay", "exit relay"];
+  line("AMNESIA_ relay // destination: " + name, "dim");
+  for (let i = 0; i <= cut; i++){ line("> connecting to " + hops[i] + " [" + (i+1) + "/3]..."); await sleep(per); if (i < cut) fill.style.width = ((i+1) * 33.4) + "%"; }
+  line("  " + hops[cut] + ": handshake stalled.", "warn");
+  const rc = el("button", null, "[ RECONNECT ]"); stage.appendChild(rc); rc.focus();
+  await new Promise(r => rc.onclick = r);
+  try { ac(); } catch(e){}
+  rc.remove(); line("> reconnecting...", "dim");
+  await sleep(rand(500, 1400));
+  await jumpscare();
+  document.body.classList.add("hacked");
+  log.innerHTML = ""; fill.parentNode.style.display = "none";
+  line("> " + hops[cut] + ": PACKET INTEGRITY FAILURE", "bad");
+  line("> inbound session hijack detected // origin masked", "bad");
+  const s = el("div", "slam");
+  s.innerHTML = "<b>INTRUSION COUNTERMEASURE ENGAGED</b>TRACE VECTOR: ACTIVE<br>HOST FINGERPRINT: CAPTURED<br>HANDSHAKE: NULL-ROUTED // SESSION " + Math.random().toString(16).slice(2, 10).toUpperCase() + "<br>MANUAL OVERRIDE REQUIRED BEFORE TRACE COMPLETION";
+  stage.appendChild(s); s.classList.add("gl"); glitch(s, 1); badScreen("intrusion", true);
+  const b = el("button", null, "[ ENGAGE OVERRIDE ]"); stage.appendChild(b); b.focus();
+  b.onclick = () => { warpScreech(1.1, .9); stopDrone = drone(); triesLeft = dest.tries || 2; document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 500); startHack(); };
+}
+function jumpscare(){
+  return new Promise(res => {
+    const sc = $("scare"), cv = $("noise"), cx = cv.getContext("2d"), svg = sc.querySelector("svg");
+    svg.style.display = "none"; sc.style.display = "block"; sc.classList.remove("inv");
+    const W = 480, H = Math.round(480 * innerHeight / innerWidth); cv.width = W; cv.height = H; cv.style.imageRendering = "pixelated";
+    const eye = new Image(); eye.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.outerHTML.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'));
+    const snap = document.createElement("canvas"); snap.width = W; snap.height = H; const sx = snap.getContext("2d");
+    const HOLD = 3400, OUT = 1100, t0 = performance.now();
+    try { warpScreech(HOLD / 1000 + .6, 1); } catch(e){}
+    function frame(){
+      const t = performance.now() - t0, outP = Math.max(0, (t - HOLD) / OUT);
+      // base: red static
+      const img = cx.createImageData(W, H);
+      for (let i = 0; i < img.data.length; i += 4){ const v = Math.random() * 200; img.data[i] = v; img.data[i+1] = v * .15; img.data[i+2] = v * .15; img.data[i+3] = 255; }
+      cx.putImageData(img, 0, 0);
+      // the eye: lingers, breathing in size, with a few hard drop-outs
+      if (eye.complete && t > 120 && !(Math.random() < .08)){
+        const pulse = 1 + Math.sin(t / 90) * .03 + (Math.random() < .1 ? .12 : 0), sz = Math.min(W, H) * 1.05 * pulse;
+        cx.drawImage(eye, (W - sz) / 2 + (Math.random() - .5) * 6, (H - sz) / 2 + (Math.random() - .5) * 6, sz, sz);
+      }
+      // corruption: torn horizontal strips + RGB ghosting, worse as it leaves
+      sx.clearRect(0, 0, W, H); sx.drawImage(cv, 0, 0);
+      const tears = 2 + Math.floor(Math.random() * 5) + Math.floor(outP * 30);
+      for (let k = 0; k < tears; k++){
+        const y = Math.random() * H, h = 2 + Math.random() * (8 + outP * 40), dx = (Math.random() - .5) * (30 + outP * 260);
+        cx.drawImage(snap, 0, y, W, h, dx, y, W, h);
+      }
+      cx.globalCompositeOperation = "lighter"; cx.globalAlpha = .35 + outP * .3;
+      cx.drawImage(snap, 4 + outP * 20, 0); cx.drawImage(snap, -3 - outP * 14, 1);
+      cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over";
+      if (Math.random() < .12 + outP * .5) sc.classList.toggle("inv");
+      // leaving: black blocks eat the image, the page shows through
+      if (outP > 0){
+        for (let k = 0; k < outP * 60; k++){ cx.clearRect(Math.random() * W, Math.random() * H, 10 + Math.random() * 80 * outP, 3 + Math.random() * 30 * outP); }
+      }
+      if (outP >= 1){ sc.style.display = "none"; sc.style.opacity = "1"; sc.classList.remove("inv"); return res(); }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// ---------- hacks ----------
+let triesLeft = 2, cleanup = null;
+function stop(){ if (cleanup){ cleanup(); cleanup = null; } }
+function startHack(){ stop(); stage.innerHTML = ""; ({type:gType, timing:gTiming, memory:gMemory, grid:gGrid}[dest.game] || gType)(); }
+function result(win){
+  stop(); stage.innerHTML = ""; document.onkeydown = null;
+  if (!win) { try { beep(110, .35); } catch(e){} }
+  if (!win && --triesLeft > 0){
+    stage.appendChild(el("div", "bad", "FAILED. Trace at " + Math.round(100 * ((dest.tries||2) - triesLeft) / (dest.tries||2)) + "%."));
+    const b = el("button", null, "TRY AGAIN"); b.onclick = startHack; stage.appendChild(b); return;
+  }
+  if (stopDrone){ stopDrone(); stopDrone = null; }
+  if (win){
+    beep(880, .08); setTimeout(() => beep(1320, .12), 110); document.body.classList.remove("hacked");
+    stage.appendChild(el("div", "big", "OK"));
+    stage.appendChild(el("div", "reward", dest.win || "ACCESS GRANTED."));
+    if (dest.url){ const a = el("a", "btn", "[ CONTINUE ]"); a.href = dest.url; stage.appendChild(a); }
+  } else {
+    const tr = el("div", "big bad huge gl", "TRACED"); stage.appendChild(tr);
+    badScreen("traced"); glitch(tr, 2); bleedFrom(tr, .6);
+    stage.appendChild(el("div", "bad", dest.lose || "TRACE COMPLETE."));
+  }
+}
+function timerBar(seconds, onEnd){
+  const t = el("div", "timer"), f = el("div"); t.appendChild(f); stage.appendChild(t);
+  const t0 = Date.now(), iv = setInterval(() => {
+    const p = 1 - (Date.now() - t0) / (seconds * 1000); f.style.width = Math.max(0, p * 100) + "%";
+    if (p <= 0){ clearInterval(iv); onEnd(); }
+  }, 50);
+  return () => clearInterval(iv);
+}
+function gType(){
+  const d = dest.difficulty || 2, len = 6 + d * 2, secs = [0, 11, 10, 9][d] || 10;
+  const chars = "0O8B5S2Z1I7T"; let code = "";                     // look-alike characters
+  for (let i = 0; i < len; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  stage.appendChild(el("div", null, "ENTER OVERRIDE CODE"));
+  const show = el("div", "big", code); show.style.fontSize = "30px"; stage.appendChild(show);
+  const inp = el("input"); inp.maxLength = len; inp.style.width = "420px"; stage.appendChild(inp); inp.focus();
+  inp.onpaste = e => e.preventDefault();
+  const stopT = timerBar(secs, () => result(false));
+  cleanup = () => { stopT(); };
+  inp.oninput = () => { const v = inp.value.toUpperCase(); if (!code.startsWith(v)){ inp.value = v.slice(0, -1); beep(140, .15); } else if (v === code) result(true); };
+}
+function gTiming(){
+  const d = dest.difficulty || 2, need = 1 + d; let hits = 0;
+  const info = el("div", null, "LOCK THE SIGNAL IN THE BAND  [0/" + need + "]"); stage.appendChild(info);
+  const track = el("div", "track"), zone = el("div", "zone"), needle = el("div", "needle");
+  track.appendChild(zone); track.appendChild(needle); stage.appendChild(track);
+  const b = el("button", null, "LOCK"); stage.appendChild(b);
+  let w, left, speed, pos = 0, dir = 1, last = performance.now(), raf;
+  const place = () => { w = [0, 15, 12, 9][d] || 12; left = 5 + Math.random() * (90 - w); zone.style.left = left + "%"; zone.style.width = w + "%"; speed = 0.1 + d * 0.03; };
+  place();
+  function step(t){ pos += dir * speed * (t - last); last = t;
+    if (pos > 100){ pos = 100; dir = -1; } if (pos < 0){ pos = 0; dir = 1; }
+    needle.style.left = pos + "%"; raf = requestAnimationFrame(step); }
+  raf = requestAnimationFrame(step);
+  const stopT = timerBar(6 + need * 2.8, () => result(false));
+  cleanup = () => { cancelAnimationFrame(raf); stopT(); };
+  b.onclick = () => { if (pos >= left && pos <= left + w){ hits++; beep(660 + hits * 90, .06); info.textContent = "LOCK THE SIGNAL IN THE BAND  [" + hits + "/" + need + "]"; if (hits >= need) return result(true); place(); } else result(false); };
+  document.onkeydown = e => { if (e.code === "Space"){ e.preventDefault(); b.click(); } };
+}
+function gMemory(){
+  const d = dest.difficulty || 2, n = 4 + d * 2, symbols = ["A", "7", "#", "X", "%", "0"];
+  const seq = Array.from({length: n}, () => Math.floor(Math.random() * symbols.length));
+  const info = el("div", null, "WATCH THE SEQUENCE"); stage.appendChild(info);
+  const row = el("div", "keys"), keys = symbols.map(s => { const k = el("div", "key", s); row.appendChild(k); return k; });
+  stage.appendChild(row);
+  let i = 0, input = 0, timers = [], on = 450 - d * 50, off = 200 - d * 20;
+  const flash = () => {
+    if (i >= seq.length){
+      info.textContent = "REPEAT IT";
+      // the keypad shuffles before you answer
+      keys.forEach((k, ki) => k.onclick = () => press(ki));
+      const stopT = timerBar(n * 1.5, () => result(false)); const prev = cleanup; cleanup = () => { prev(); stopT(); };
+      return;
+    }
+    const k = keys[seq[i++]]; k.classList.add("lit"); beep(300 + seq[i - 1] * 70, .05);
+    timers.push(setTimeout(() => { k.classList.remove("lit"); timers.push(setTimeout(flash, off)); }, on));
+  };
+  timers.push(setTimeout(flash, 700));
+  cleanup = () => timers.forEach(clearTimeout);
+  function press(ki){
+    keys[ki].classList.add("lit"); setTimeout(() => keys[ki].classList.remove("lit"), 120);
+    if (ki !== seq[input]) return result(false);
+    if (++input === seq.length) setTimeout(() => result(true), 200);
+  }
+}
+function gGrid(){
+  const d = dest.difficulty || 2, N = 6, need = 2 + d, secs = 12 + d * 3;
+  const hex = () => Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, "0");
+  const targets = []; while (targets.length < need){ const h = hex(); if (!targets.includes(h)) targets.push(h); }
+  let got = 0;
+  const info = el("div", null, ""); stage.appendChild(info);
+  const upd = () => info.innerHTML = "ISOLATE PACKETS IN ORDER: " + targets.map((t, i) => i < got ? "<s>" + t + "</s>" : i === got ? "<b style='color:#fff'>" + t + "</b>" : t).join(" ");
+  upd();
+  const g = el("div"); g.style.cssText = "display:grid;grid-template-columns:repeat(" + N + ",46px);gap:6px;justify-content:center;margin:16px 0";
+  stage.appendChild(g);
+  const cells = [];
+  const fill = () => {
+    const vals = []; while (vals.length < N * N){ const h = hex(); if (!targets.includes(h) && !vals.includes(h)) vals.push(h); }
+    vals[Math.floor(Math.random() * N * N)] = targets[got];   // only the current target is on the board
+    vals.forEach((v, i) => { if (!cells[i]){ cells[i] = el("div", "key", ""); cells[i].style.width = cells[i].style.height = "46px"; cells[i].style.fontSize = "17px"; g.appendChild(cells[i]); cells[i].onclick = () => pick(i); } cells[i].textContent = v; });
+  };
+  function pick(i){
+    if (cells[i].textContent !== targets[got]) return result(false);
+    beep(700 + got * 80, .05); got++; upd();
+    if (got >= need) return result(true);
+    fill();                                                   // new board after each correct pick
+  }
+  fill();
+  const stopT = timerBar(secs, () => result(false));
+  cleanup = () => { stopT(); };
+}
+run();
+</script>
+</body>
+</html>

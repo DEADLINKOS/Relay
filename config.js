@@ -1,0 +1,84 @@
+/* DEADLINK_ RELAY settings for AMNESIA_OS (sites.google.com/view/amnesia-os)
+ * This is the ONLY file you edit between sessions.
+ *
+ * In GoSearch, link each entry to:   RELAY_ADDRESS/?go=NAME   (NAME = the key below, e.g. cotton-road)
+ *
+ * Types:  "go" forward to a page | "hack" mini-game first | "dead" 404_ | "seized" banner | "static" unreachable
+ * Every "go" url below is a placeholder page name: create that page in Sites (it can be hidden from
+ * the menu), or change the url to whatever you actually name it.
+ * speed: [min, max] seconds of routing. Omit it to use the default.
+ */
+// ALL_OPEN = true: every destination simply forwards to its page (fates below are kept for later).
+// Set it to false to switch the hacks, seizures, dead links, and static back on.
+// A destination with  keepFate: true  keeps its fate even while ALL_OPEN is on.
+const ALL_OPEN = true;
+
+// HACK_WEB = true: every GoSearch site (anything under PAGES) throws an intrusion + random hack first.
+// Win = continue to the page. Hub apps (GoSearch, DEADDROP_, markets, job apps) are not affected.
+const HACK_WEB = true;
+
+const SPEED = { min: 0.6, max: 3.5 };
+const STALL_CHANCE = 0.15;
+const AGENCY = "the Joint Office of Network Enforcement (JONE)";
+const SITE = "https://sites.google.com/view/amnesia-os/";
+const PAGES = SITE + "gosearch/"; // GoSearch entries live under the GoSearch page in Sites
+
+const DESTINATIONS = {
+  // ---- hub links ----
+  gosearch:  { type: "go", url: SITE + "gosearch", speed: [0.3, 0.8] },
+  deaddrop:  { type: "go", url: "deaddrop/", speed: [2.5, 4.5] }, // DEADDROP_ lives in the deaddrop/ folder next to the Relay
+
+  // ---- AMNESIA_OS market apps (top-level Sites pages) ----
+  haven:     { type: "static", url: SITE + "haven", speed: [0.3, 0.6] },     // suspiciously fast
+  omegahold: { type: "dead", url: SITE + "omegahold", speed: [1.0, 3.0] },
+
+  // ---- Job apps ----
+  "jcode-bar": { type: "go", url: SITE + "jcode-bar", speed: [0.6, 1.4] },   // official, steady
+  taskat:      { type: "go", url: SITE + "taskat",    speed: [1.0, 3.5] },   // shady, unpredictable
+
+  // ---- GoSearch entries 1-11 ----
+  "slay-dragon":    { type: "dead", url: PAGES + "slay-dragon" },
+  "cannabis-world": { type: "static", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
+  "cotton-road":    { type: "dead", url: PAGES + "cotton-road" },                    // the big trusted market
+  "the-fence":      { type: "dead", url: PAGES + "the-fence" },
+  "passes-n-cards": {
+    type: "static", title: "BREACH // Passes n Cards vendor vault",
+    game: "type", difficulty: 1, tries: 2,
+    url: PAGES + "passes-n-cards",
+  },
+  "hot-burners":    { type: "static", url: PAGES + "hot-burners" },
+  "little-helper":  { type: "static", url: PAGES + "little-helper" },                                            // unreachable for now
+  "death-log":      { type: "static", url: PAGES + "death-log", speed: [3, 5] },        // slow and heavy
+  "forgive-me":     { type: "dead", url: PAGES + "forgive-me" },
+  "heavens-smile":  { type: "static", url: PAGES + "heavens-smile", speed: [0.2, 0.5] }, // too fast: honeypot clue
+  "zero-day":       {
+    type: "go", title: "BREACH // Zero Day exploit locker",
+    game: "memory", difficulty: 2, tries: 2,
+    url: PAGES + "zero-day",
+  },
+
+  // ---- GoSearch entries 12-27 ----
+  darkbook:          { type: "dead", url: PAGES + "darkbook" },
+  "the-black-hat":   {
+    type: "go", title: "BREACH // The Black Hat members area",
+    game: "timing", difficulty: 2, tries: 2,
+    url: PAGES + "the-black-hat",
+  },
+  "fortune-teller":  { type: "static", url: PAGES + "fortune-teller", speed: [1, 6] },  // unpredictable on purpose
+  "build-a-bomb":    { type: "seized", url: PAGES + "build-a-bomb", site: "BUILD-A-BOMB", caseNo: "Case 26-NX-0388  |  Operation LANTERN" },
+  "doctor-death":    { type: "dead", url: PAGES + "doctor-death" },
+  "pay-2":           { type: "dead", url: PAGES + "pay-2" },
+  "kill-for-me":     { type: "static", url: PAGES + "kill-for-me" },
+  "the-dollmaker":   { type: "dead", url: PAGES + "the-dollmaker" },
+  "tango-down":      { type: "dead", url: PAGES + "tango-down" },                                             // exit scammed before the campaign started
+  "faction-trading": {
+    type: "static", title: "BREACH // Faction Trading order book",
+    game: "type", difficulty: 3, tries: 2,
+    url: PAGES + "faction-trading",
+  },
+  "the-butcher":     { type: "static", url: PAGES + "the-butcher" },
+  chair:             { type: "dead", url: PAGES + "chair" },
+  "witch-hunt":      { type: "seized", url: PAGES + "witch-hunt", site: "WITCH HUNT", caseNo: "Case 26-NX-0401  |  Operation LANTERN" },
+  "organ-mart":      { type: "static", url: PAGES + "organ-mart", speed: [2, 4] },
+  myriad:            { type: "seized", url: PAGES + "myriad", site: "MYRIAD", caseNo: "Case 26-NX-0377  |  Operation LANTERN" }
+};
