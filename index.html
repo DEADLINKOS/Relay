@@ -51,6 +51,8 @@
   .gl{position:relative}
   .gl.hit{text-shadow:-3px 0 rgba(255,0,60,.9),3px 0 rgba(0,255,255,.7)!important}
   .big.huge{font-size:96px;letter-spacing:14px;color:#ff3344}
+  .flt{position:fixed;z-index:50;pointer-events:none;color:#ff2233;font-weight:bold;letter-spacing:3px;text-shadow:3px 0 #0ff,-3px 0 #f00;white-space:nowrap;animation:fltA var(--d) steps(14) forwards}
+  @keyframes fltA{0%{opacity:0;transform:translate(0,0) skewX(0)}8%{opacity:1}20%{transform:translate(6px,-4px) skewX(-12deg)}24%{transform:translate(-8px,2px) skewX(10deg);opacity:.3}30%{transform:translate(0,-10px);opacity:1}60%{transform:translate(4px,-22px) skewX(4deg)}64%{opacity:.2;transform:translate(-12px,-24px)}70%{opacity:.9}100%{opacity:0;transform:translate(0,-40px)}}
   #troll{max-width:600px;margin:6px auto 0;text-align:left;font-size:14px;display:none}
   #troll .who{color:#7a1a22;font-size:11px;letter-spacing:2px}
   #troll .say{color:#ff5566;min-height:1.5em;white-space:pre-wrap}
@@ -62,10 +64,11 @@
 <body>
 <canvas id="tv"></canvas><canvas id="gore"></canvas>
 <div id="scare"><canvas id="noise"></canvas>
-<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#e00" stroke-width="6"/><circle cx="100" cy="100" r="78" fill="none" stroke="#e00" stroke-width="2"/>
-<path d="M38 100 Q100 44 162 100 Q100 156 38 100Z" fill="#100" stroke="#e00" stroke-width="5"/><circle cx="100" cy="100" r="22" fill="#e00"/><circle cx="100" cy="100" r="9" fill="#000"/>
-<path d="M30 70 L170 132 M28 82 L172 118 M40 140 L160 58 M52 150 L150 48" stroke="#000" stroke-width="7"/><path d="M34 72 L166 130 M44 142 L158 60" stroke="#e00" stroke-width="1.5"/>
-<text x="100" y="186" fill="#e00" font-size="11" text-anchor="middle" font-family="Courier New" letter-spacing="3">COUNTERMEASURE 7</text></svg></div>
+<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="#0a0000" stroke="#e00" stroke-width="6"/>
+<path d="M52 58 L84 90 M84 58 L52 90 M116 58 L148 90 M148 58 L116 90" stroke="#e00" stroke-width="11" stroke-linecap="round"/>
+<path d="M36 112 Q100 196 164 112 Q100 146 36 112Z" fill="#e00"/>
+<path d="M50 120 L56 140 M64 126 L68 148 M80 130 L82 154 M100 132 L100 158 M120 130 L118 154 M136 126 L132 148 M150 120 L144 140" stroke="#0a0000" stroke-width="4"/>
+<path d="M40 113 Q100 150 160 113" fill="none" stroke="#0a0000" stroke-width="3"/></svg></div>
 <div id="wrap">
   <div id="log"></div>
   <div class="bar"><div id="fill"></div></div>
@@ -333,11 +336,14 @@ const TAUNTS = {
 const pick = a => a[Math.floor(Math.random() * a.length)];
 let trollIv = null, exfilIv = null, exfilP = 0;
 let sayId = 0;
-async function say(text, speed){
-  const my = ++sayId, box = $("troll"), sEl = box.querySelector(".say"); box.style.display = "block"; box.querySelector(".who").textContent = TROLL + " is typing";
-  sEl.textContent = ""; for (const ch of text){ if (my !== sayId) return; sEl.textContent += ch; await sleep((speed || 45) + Math.random() * 40); }
-  if (my === sayId) box.querySelector(".who").textContent = TROLL;
+const FLOAT = ["I SEE YOU", "LET ME IN", "I SEE YOU", "LET ME IN", "OPEN THE DOOR", "I'M ALREADY HERE", "DON'T LOOK AWAY", "I SEE YOU", "LET ME IN"];
+function floatText(){
+  const f = el("div", "flt", pick(FLOAT)), sz = 14 + Math.random() * 34;
+  f.style.fontSize = sz + "px"; f.style.left = (Math.random() * 80) + "vw"; f.style.top = (8 + Math.random() * 82) + "vh";
+  const d = 1.6 + Math.random() * 2.2; f.style.setProperty("--d", d + "s");
+  document.body.appendChild(f); setTimeout(() => f.remove(), d * 1000 + 100);
 }
+async function say(){ const k = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < k; i++){ floatText(); await sleep(120 + Math.random() * 300); } }
 function startExfil(){
   const ex = $("exfil"), bar = ex.querySelector(".eb div"), files = ex.querySelector(".files"), lbl = ex.querySelector(".lbl");
   ex.style.display = "block"; exfilP = 0; let shown = [];
@@ -346,7 +352,7 @@ function startExfil(){
     bar.style.width = exfilP + "%"; lbl.textContent = "OUTBOUND TRANSFER // " + exfilP.toFixed(1) + "% // DEST: MASKED";
     if (Math.random() < .3){ shown.unshift("  copying  " + pick(LOOT) + "  " + (Math.random() * 900 + 20).toFixed(0) + " KB"); shown = shown.slice(0, 2); files.textContent = shown.join("\n"); }
   }, 300);
-  trollIv = setInterval(() => { if (Math.random() < .55) say(pick(TAUNTS.mid)); }, 4200);
+  trollIv = setInterval(() => { if (Math.random() < .8) floatText(); }, 900);
 }
 function stopTroll(){ clearInterval(trollIv); clearInterval(exfilIv); trollIv = exfilIv = null; }
 
@@ -390,7 +396,7 @@ function jumpscare(){
       const img = cx.createImageData(W, H);
       for (let i = 0; i < img.data.length; i += 4){ const v = Math.random() * 200; img.data[i] = v; img.data[i+1] = v * .15; img.data[i+2] = v * .15; img.data[i+3] = 255; }
       cx.putImageData(img, 0, 0);
-      // the eye: lingers, breathing in size, with a few hard drop-outs
+      // the face: lingers, breathing in size, with a few hard drop-outs
       if (eye.complete && t > 120 && !(Math.random() < .08)){
         const pulse = 1 + Math.sin(t / 90) * .03 + (Math.random() < .1 ? .12 : 0), sz = Math.min(W, H) * 1.05 * pulse;
         cx.drawImage(eye, (W - sz) / 2 + (Math.random() - .5) * 6, (H - sz) / 2 + (Math.random() - .5) * 6, sz, sz);
@@ -434,7 +440,6 @@ function result(win){
   if (win){
     beep(880, .08); setTimeout(() => beep(1320, .12), 110); document.body.classList.remove("hacked");
     $("exfil").style.display = "none";
-    say(pick(TAUNTS.win), 70).then(() => { $("troll").querySelector(".who").textContent = TROLL + " disconnected"; });
     stage.appendChild(el("div", "big", "SEVERED"));
     stage.appendChild(el("div", "reward", "INTRUDER DISCONNECTED. TRANSFER ABORTED."));
     if (dest.url){ const a = el("a", "btn", "[ CONTINUE ]"); a.href = dest.url; stage.appendChild(a); }
@@ -443,7 +448,7 @@ function result(win){
     const tr = el("div", "big bad huge gl", "TAKEN"); stage.appendChild(tr);
     badScreen("traced"); glitch(tr, 2); bleedFrom(tr, .6);
     stage.appendChild(el("div", "bad", "EXFILTRATED: " + pick(LOOT).toUpperCase()));
-    laugh(); setTimeout(laugh, 1300); say(pick(TAUNTS.lose), 60);
+    laugh(); setTimeout(laugh, 1300); say(); const lt = setInterval(floatText, 700); setTimeout(() => clearInterval(lt), 9000);
   }
 }
 function timerBar(seconds, onEnd){
@@ -455,7 +460,7 @@ function timerBar(seconds, onEnd){
   return () => clearInterval(iv);
 }
 function gType(){
-  const d = dest.difficulty || 2, len = 6 + d * 2, secs = [0, 11, 10, 9][d] || 10;
+  const d = dest.difficulty || 2, len = [0, 8, 9, 10][d] || 9, secs = [0, 11, 11, 10][d] || 11;
   const chars = "0O8B5S2Z1I7T"; let code = "";                     // look-alike characters
   for (let i = 0; i < len; i++) code += chars[Math.floor(Math.random() * chars.length)];
   stage.appendChild(el("div", null, "ENTER OVERRIDE CODE"));
@@ -467,13 +472,13 @@ function gType(){
   inp.oninput = () => { const v = inp.value.toUpperCase(); if (!code.startsWith(v)){ inp.value = v.slice(0, -1); beep(140, .15); } else if (v === code) result(true); };
 }
 function gTiming(){
-  const d = dest.difficulty || 2, need = 1 + d; let hits = 0;
+  const d = dest.difficulty || 2, need = [0, 2, 3, 3][d] || 3; let hits = 0;
   const info = el("div", null, "LOCK THE SIGNAL IN THE BAND  [0/" + need + "]"); stage.appendChild(info);
   const track = el("div", "track"), zone = el("div", "zone"), needle = el("div", "needle");
   track.appendChild(zone); track.appendChild(needle); stage.appendChild(track);
   const b = el("button", null, "LOCK"); stage.appendChild(b);
   let w, left, speed, pos = 0, dir = 1, last = performance.now(), raf;
-  const place = () => { w = [0, 15, 12, 9][d] || 12; left = 5 + Math.random() * (90 - w); zone.style.left = left + "%"; zone.style.width = w + "%"; speed = 0.1 + d * 0.03; };
+  const place = () => { w = [0, 15, 13, 11][d] || 13; left = 5 + Math.random() * (90 - w); zone.style.left = left + "%"; zone.style.width = w + "%"; speed = 0.1 + d * 0.022; };
   place();
   function step(t){ pos += dir * speed * (t - last); last = t;
     if (pos > 100){ pos = 100; dir = -1; } if (pos < 0){ pos = 0; dir = 1; }
@@ -485,12 +490,12 @@ function gTiming(){
   document.onkeydown = e => { if (e.code === "Space"){ e.preventDefault(); b.click(); } };
 }
 function gMemory(){
-  const d = dest.difficulty || 2, n = 4 + d * 2, symbols = ["A", "7", "#", "X", "%", "0"];
+  const d = dest.difficulty || 2, n = [0, 6, 7, 8][d] || 7, symbols = ["A", "7", "#", "X", "%", "0"];
   const seq = Array.from({length: n}, () => Math.floor(Math.random() * symbols.length));
   const info = el("div", null, "WATCH THE SEQUENCE"); stage.appendChild(info);
   const row = el("div", "keys"), keys = symbols.map(s => { const k = el("div", "key", s); row.appendChild(k); return k; });
   stage.appendChild(row);
-  let i = 0, input = 0, timers = [], on = 450 - d * 50, off = 200 - d * 20;
+  let i = 0, input = 0, timers = [], on = 480 - d * 30, off = 220 - d * 10;
   const flash = () => {
     if (i >= seq.length){
       info.textContent = "REPEAT IT";
@@ -511,7 +516,7 @@ function gMemory(){
   }
 }
 function gGrid(){
-  const d = dest.difficulty || 2, N = 6, need = 2 + d, secs = 12 + d * 3;
+  const d = dest.difficulty || 2, N = 6, need = [0, 3, 4, 4][d] || 4, secs = 14 + d * 3;
   const hex = () => Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, "0");
   const targets = []; while (targets.length < need){ const h = hex(); if (!targets.includes(h)) targets.push(h); }
   let got = 0;
