@@ -70,7 +70,7 @@ const DESTINATIONS = {
   "doctor-death":    { type: "dead", url: PAGES + "doctor-death" },
   "pay-2":           { type: "dead", url: PAGES + "pay-2" },
   "kill-for-me":     { type: "static", url: PAGES + "kill-for-me" },
-  "the-dollmaker":   { type: "dead", url: PAGES + "the-dollmaker" },
+  "the-dollmaker":   { type: "go", url: PAGES + "the-dollmaker" },
   "tango-down":      { type: "dead", url: PAGES + "tango-down" },                                             // exit scammed before the campaign started
   "faction-trading": {
     type: "static", title: "BREACH // Faction Trading order book",
