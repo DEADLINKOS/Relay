@@ -40,7 +40,7 @@ const DESTINATIONS = {
   // ---- GoSearch entries 1-11 ----
   "slay-dragon":    { type: "go", url: PAGES + "slay-dragon" },
   "cannabis-world": { type: "go", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
-  "cotton-road":    { type: "go", url: PAGES + "cotton-road" },                    // the big trusted market
+  "cotton-road":    { type: "go", url: PAGES + "cotton-road" },                    // now shows as Remedy Now
   "the-fence":      { type: "go", url: PAGES + "the-fence" },
   "passes-n-cards": {
     type: "go", title: "BREACH // Passes n Cards vendor vault",
@@ -51,7 +51,7 @@ const DESTINATIONS = {
   "little-helper":  { type: "go", url: PAGES + "little-helper" },                                            // unreachable for now
   "death-log":      { type: "go", url: PAGES + "death-log", speed: [3, 5] },        // slow and heavy
   "forgive-me":     { type: "go", url: PAGES + "forgive-me" },
-  "heavens-smile":  { type: "static", url: PAGES + "heavens-smile", speed: [0.2, 0.5] }, // too fast: honeypot clue
+  "heavens-smile":  { type: "go", url: PAGES + "heavens-smile", speed: [0.2, 0.5] }, // too fast: honeypot clue
   "zero-day":       {
     type: "go", title: "BREACH // Zero Day exploit locker",
     game: "memory", difficulty: 2, tries: 2,
@@ -59,14 +59,14 @@ const DESTINATIONS = {
   },
 
   // ---- GoSearch entries 12-27 ----
-  darkbook:          { type: "dead", url: PAGES + "darkbook" },
+  darkbook:          { type: "go", url: PAGES + "darkbook" },
   "the-black-hat":   {
     type: "go", title: "BREACH // The Black Hat members area",
     game: "timing", difficulty: 2, tries: 2,
     url: PAGES + "the-black-hat",
   },
-  "fortune-teller":  { type: "static", url: PAGES + "fortune-teller", speed: [1, 6] },  // unpredictable on purpose
-  "build-a-bomb":    { type: "seized", url: PAGES + "build-a-bomb", site: "BUILD-A-BOMB", caseNo: "Case 26-NX-0388  |  Operation LANTERN" },
+  "fortune-teller":  { type: "go", url: PAGES + "fortune-teller", speed: [1, 6] },  // unpredictable on purpose
+  "build-a-bomb":    { type: "go", url: PAGES + "build-a-bomb" },
   "doctor-death":    { type: "dead", url: PAGES + "doctor-death" },
   "pay-2":           { type: "dead", url: PAGES + "pay-2" },
   "kill-for-me":     { type: "static", url: PAGES + "kill-for-me" },
