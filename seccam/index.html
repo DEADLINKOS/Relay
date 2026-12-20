@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecCam</title>
+<style>
+html,body{margin:0;height:100%;background:#050505;color:#8fa08f;font:13px "Courier New",monospace;overflow:hidden}
+#top{position:fixed;top:0;left:0;right:0;padding:10px 16px;display:flex;justify-content:space-between;letter-spacing:2px;font-size:11px;color:#5c6b5c;z-index:3}
+#rec{color:#c33}#rec:before{content:"\25CF ";animation:b 1.2s steps(1) infinite}@keyframes b{50%{opacity:0}}
+#view{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vw,82vh);height:min(86vw,82vh)}
+#cam,#grain{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+#grain{mix-blend-mode:screen;opacity:.16;pointer-events:none}
+#ring{position:absolute;inset:-14px;border-radius:50%;box-shadow:0 0 0 14px #0b0b0b,0 0 0 16px #1d1d1d,inset 0 0 70px 30px #000;pointer-events:none}
+#bot{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:2px;color:#4a574a;z-index:3}
+#bot button{background:none;border:1px solid #3a463a;color:#8fa08f;font:11px "Courier New",monospace;letter-spacing:2px;padding:5px 12px;cursor:pointer;margin:0 6px}
+#ask{position:fixed;inset:0;background:#050505;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:5;letter-spacing:2px}
+#ask input{background:#000;border:1px solid #3a463a;color:#cfe0cf;font:22px "Courier New",monospace;text-align:center;width:90px;margin:14px;padding:4px}
+#ask button{background:#1c241c;border:1px solid #3a463a;color:#cfe0cf;font:13px "Courier New",monospace;padding:6px 16px;cursor:pointer}
+#lost{position:absolute;inset:0;border-radius:50%;display:none;align-items:center;justify-content:center;color:#c33;letter-spacing:3px;background:#000}
+</style></head><body>
+<div id="top"><span>SECCAM v2.3 // PEEPHOLE UNIT // <span id="rm"></span></span><span id="rec">LIVE</span></div>
+<div id="view"><canvas id="cam" width="520" height="520"></canvas><canvas id="grain" width="260" height="260"></canvas><div id="lost">SIGNAL LOST</div><div id="ring"></div></div>
+<div id="bot"><span id="clk"></span><br><button id="rf">[ REFRESH FEED ]</button><button id="chg">[ CHANGE UNIT ]</button></div>
+<div id="ask"><div>PAIR PEEPHOLE UNIT</div><div style="font-size:11px;color:#5c6b5c;margin-top:6px">ENTER ROOM NUMBER</div><input id="rn" maxlength="2" inputmode="numeric"><button id="pair">[ PAIR ]</button></div>
+<script src="feed.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const S = 520, src = document.createElement("canvas"); src.width = src.height = S;
+const g = src.getContext("2d"), cam = $("cam"), out = cam.getContext("2d");
+let room = localStorage.getItem("seccam_room"), scene = "empty", t0 = performance.now();
+
+// ---------- scene choice ----------
+function hash(s){ let h = 2166136261; for (const c of s){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+function pick(){
+  const f = (typeof FEED !== "undefined" && FEED[room]) || "auto";
+  if (f !== "auto") return f;
+  const bucket = Math.floor(Date.now() / 60000 / (typeof AUTO_MINUTES !== "undefined" ? AUTO_MINUTES : 3));
+  const w = (typeof AUTO !== "undefined") ? AUTO : { empty: 1 };
+  let r = hash(room + ":" + bucket) * Object.values(w).reduce((a, b) => a + b, 0);
+  for (const k in w){ r -= w[k]; if (r < 0) return k; }
+  return "empty";
+}
+
+// ---------- drawing (flat image before the fisheye) ----------
+const C = S / 2, V = { x: C + 14, y: C - 6 };              // vanishing point
+const FW = 150, FH = 200;                                   // far wall size
+function far(){ return { l: V.x - FW / 2, r: V.x + FW / 2, t: V.y - FH * .55, b: V.y + FH * .45 }; }
+function poly(pts, fill){ g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fillStyle = fill; g.fill(); }
+function hall(flick){
+  const f = far(), L = flick;
+  g.fillStyle = "#000"; g.fillRect(0, 0, S, S);
+  poly([[0, 0], [S, 0], [f.r, f.t], [f.l, f.t]], `rgb(${38*L},${36*L},${32*L})`);            // ceiling
+  poly([[0, S], [S, S], [f.r, f.b], [f.l, f.b]], `rgb(${52*L},${46*L},${40*L})`);            // floor
+  poly([[0, 0], [f.l, f.t], [f.l, f.b], [0, S]], `rgb(${70*L},${66*L},${56*L})`);            // left wall
+  poly([[S, 0], [f.r, f.t], [f.r, f.b], [S, S]], `rgb(${62*L},${58*L},${50*L})`);            // right wall
+  g.fillStyle = `rgb(${58*L},${55*L},${48*L})`; g.fillRect(f.l, f.t, FW, FH);                 // far wall
+  // carpet runner
+  poly([[C - 110, S], [C + 140, S], [V.x + 30, f.b], [V.x - 30, f.b]], `rgb(${40*L},${22*L},${20*L})`);
+  // baseboards
+  g.strokeStyle = `rgba(0,0,0,.5)`; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, S - 30); g.lineTo(f.l, f.b - 3); g.moveTo(S, S - 30); g.lineTo(f.r, f.b - 3); g.stroke();
+  // opposite door (on the right wall, near) and far door
+  poly([[S - 40, 120], [S - 120, 175], [S - 120, 395], [S - 40, 470]], `rgb(${34*L},${26*L},${20*L})`);
+  g.fillStyle = `rgba(200,180,120,${.5*L})`; g.fillRect(S - 108, 290, 6, 4);
+  g.fillStyle = `rgb(${46*L},${40*L},${33*L})`; g.fillRect(f.l + 20, f.t + 92, 34, FH - 92); g.strokeStyle = `rgba(0,0,0,.45)`; g.lineWidth = 2; g.strokeRect(f.l + 20, f.t + 92, 34, FH - 92);
+  // door number
+  g.fillStyle = `rgba(190,170,120,${.6*L})`; g.font = "bold 14px Georgia"; g.fillText("3", S - 86, 160);
+  // ceiling light
+  const lg = g.createRadialGradient(V.x, f.t - 40, 2, V.x, f.t - 40, 160); lg.addColorStop(0, `rgba(255,236,190,${.55*L})`); lg.addColorStop(1, "rgba(255,236,190,0)");
+  g.fillStyle = lg; g.fillRect(0, 0, S, S);
+  g.fillStyle = `rgba(255,240,200,${.9*L})`; g.beginPath(); g.ellipse(V.x, f.t - 40, 18, 5, 0, 0, 7); g.fill();
+}
+function shade(x, y, w, h){ const sg = g.createRadialGradient(x, y, 0, x, y, w); sg.addColorStop(0, "rgba(0,0,0,.6)"); sg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sg; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill(); }
+// a person: x = center, b = feet y, h = height, o = options
+function person(x, b, h, o = {}){
+  const w = h * (o.wide || .26), hd = h * .075, sway = Math.sin(performance.now() / 900 + x) * (o.still ? 0 : 1.2);
+  shade(x, b, w * .9, w * .2);
+  const col = o.col || "#0d0c0b";
+  g.fillStyle = col;
+  // legs / coat
+  if (o.coat) poly([[x - w * .5, b - h * .62], [x + w * .5, b - h * .62], [x + w * .62, b], [x - w * .62, b]], col);
+  else { g.fillRect(x - w * .34, b - h * .45, w * .3, h * .45); g.fillRect(x + w * .04, b - h * .45, w * .3, h * .45); }
+  // torso
+  g.beginPath(); g.moveTo(x - w * .5 + sway, b - h * .8); g.quadraticCurveTo(x + sway, b - h * .86, x + w * .5 + sway, b - h * .8);
+  g.lineTo(x + w * .44, b - h * .42); g.lineTo(x - w * .44, b - h * .42); g.closePath(); g.fill();
+  // arms
+  g.fillRect(x - w * .62 + sway, b - h * .79, w * .14, h * .4); g.fillRect(x + w * .48 + sway, b - h * .79, w * .14, h * .4);
+  // head
+  g.beginPath(); g.ellipse(x + sway, b - h * .88, hd * .82, hd, 0, 0, 7); g.fill();
+  // rim light from the hall lamp
+  g.strokeStyle = "rgba(255,230,180,.18)"; g.lineWidth = 2;
+  g.beginPath(); g.ellipse(x + sway, b - h * .88, hd * .82, hd, 0, 3.6, 5.9); g.stroke();
+  if (o.cap){ g.fillStyle = col; g.fillRect(x - hd + sway, b - h * .955, hd * 2, hd * .5); g.fillRect(x - hd * .2 + sway, b - h * .92, hd * 1.6, hd * .22); }
+  if (o.tophat){ g.fillStyle = col; g.fillRect(x - hd * .7 + sway, b - h * 1.07, hd * 1.4, hd * 1.4); g.fillRect(x - hd * 1.2 + sway, b - h * .965, hd * 2.4, hd * .22); }
+  if (o.vest){ g.fillStyle = "rgba(220,220,200,.55)"; g.font = `bold ${Math.round(h * .045)}px Arial`; g.textAlign = "center"; g.fillText("POLICE", x + sway, b - h * .64); g.textAlign = "left"; }
+  if (o.box){ g.fillStyle = "#5a4630"; g.fillRect(x - w * .4, b - h * .6, w * .8, h * .2); g.fillStyle = "rgba(220,200,150,.4)"; g.fillRect(x - w * .05, b - h * .6, w * .1, h * .2); }
+  if (o.eyes){ g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(x - hd * .4 + sway, b - h * .9, hd * .18, hd * .1); g.fillRect(x + hd * .22 + sway, b - h * .9, hd * .18, hd * .1); }
+}
+function box(x, b, s, tape){ shade(x, b, s * .9, s * .2); poly([[x - s * .6, b], [x + s * .6, b], [x + s * .7, b - s * .45], [x - s * .5, b - s * .45]], "#4e3c28"); poly([[x - s * .5, b - s * .45], [x + s * .7, b - s * .45], [x + s * .55, b - s * .62], [x - s * .62, b - s * .62]], "#6a5236"); if (tape){ g.fillStyle = "rgba(210,190,140,.45)"; g.fillRect(x - s * .05, b - s * .62, s * .14, s * .62); } }
+function doll(x, b, s){
+  shade(x, b, s * .7, s * .14);
+  poly([[x - s * .5, b], [x + s * .5, b], [x + s * .3, b - s * .55], [x - s * .3, b - s * .55]], "#5a1e26");           // dress
+  g.fillStyle = "#e8dccb"; g.beginPath(); g.ellipse(x, b - s * .78, s * .24, s * .28, 0, 0, 7); g.fill();               // face
+  g.fillStyle = "#3a2618"; g.beginPath(); g.ellipse(x, b - s * .9, s * .3, s * .2, 0, 3.1, 6.3); g.fill();              // hair
+  g.fillRect(x - s * .32, b - s * .9, s * .1, s * .45); g.fillRect(x + s * .22, b - s * .9, s * .1, s * .45);
+  g.fillStyle = "#0a0a0a"; g.beginPath(); g.ellipse(x - s * .09, b - s * .78, s * .045, s * .055, 0, 0, 7); g.ellipse(x + s * .09, b - s * .78, s * .045, s * .055, 0, 0, 7); g.fill();
+  g.fillStyle = "#e8dccb"; g.fillRect(x - s * .44, b - s * .2, s * .12, s * .1); g.fillRect(x + s * .32, b - s * .2, s * .12, s * .1);
+}
+function eye(){
+  g.fillStyle = "#1a1210"; g.fillRect(0, 0, S, S);
+  const sk = g.createRadialGradient(C, C, 40, C, C, 300); sk.addColorStop(0, "#7a5a48"); sk.addColorStop(1, "#1a1210"); g.fillStyle = sk; g.fillRect(0, 0, S, S);
+  g.fillStyle = "#d9cfc2"; g.beginPath(); g.ellipse(C, C, 210, 120, 0, 0, 7); g.fill();
+  const look = Math.sin(performance.now() / 1700) * 14;
+  g.fillStyle = "#3b2a1c"; g.beginPath(); g.arc(C + look, C, 92, 0, 7); g.fill();
+  for (let i = 0; i < 60; i++){ const a = i / 60 * 6.283; g.strokeStyle = "rgba(20,12,6,.5)"; g.beginPath(); g.moveTo(C + look + Math.cos(a) * 40, C + Math.sin(a) * 40); g.lineTo(C + look + Math.cos(a) * 90, C + Math.sin(a) * 90); g.stroke(); }
+  g.fillStyle = "#000"; g.beginPath(); g.arc(C + look, C, 38, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.arc(C + look - 22, C - 26, 10, 0, 7); g.fill();
+  g.strokeStyle = "rgba(160,30,30,.5)"; g.lineWidth = 1.5; for (let i = 0; i < 9; i++){ const y = C - 60 + i * 15; g.beginPath(); g.moveTo(C - 205, y); g.quadraticCurveTo(C - 150, y + 8, C - 100, y - 4); g.stroke(); }
+  g.fillStyle = "#2a1a14"; g.beginPath(); g.ellipse(C, C - 118, 230, 40, 0, 0, 7); g.fill();
+}
+function draw(){
+  const t = performance.now(), flick = (Math.random() < .03 ? .45 : 1) * (.93 + Math.sin(t / 130) * .03);
+  if (scene === "eye") return eye();
+  hall(flick);
+  const f = far();
+  switch (scene){
+    case "package": box(C - 30, S - 60, 120, true); break;
+    case "bomb": box(C - 20, S - 60, 120, true); g.strokeStyle = "#a22"; g.lineWidth = 3; g.beginPath(); g.moveTo(C - 60, S - 120); g.bezierCurveTo(C - 40, S - 150, C + 10, S - 100, C + 30, S - 130); g.stroke();
+      if (Math.floor(t / 500) % 2){ g.fillStyle = "#ff2020"; g.beginPath(); g.arc(C + 18, S - 108, 6, 0, 7); g.fill(); } break;
+    case "doll": doll(V.x - 10, f.b - 2, 46); break;
+    case "courier": person(C - 10, S + 30, 470, { cap: true, box: true }); break;
+    case "landlord": person(C, S + 40, 480, { wide: .36, still: true }); break;
+    case "buyer": person(C - 20, S + 30, 470, { coat: true, still: true, eyes: true }); break;
+    case "kidnappers": person(C - 70, S + 40, 470, { still: true }); person(V.x + 30, f.b + 30, 200, { still: true }); break;
+    case "police": person(C - 60, S + 30, 460, { cap: true, vest: true, still: true }); person(C + 120, S + 10, 380, { cap: true, vest: true }); 
+      const fl = g.createRadialGradient(C - 30, C - 40, 5, C - 30, C - 40, 120); fl.addColorStop(0, "rgba(255,255,240,.85)"); fl.addColorStop(1, "rgba(255,255,240,0)"); g.fillStyle = fl; g.fillRect(0, 0, S, S); break;
+    case "dollmaker": person(V.x + 6, f.b + 40, 250, { tophat: true, coat: true, still: true, eyes: true }); break;
+  }
+}
+
+// ---------- fisheye ----------
+let idx = null;
+function buildMap(){
+  idx = new Int32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+    const nx = (x - C) / C, ny = (y - C) / C, r = Math.hypot(nx, ny);
+    if (r > 1){ idx[y * S + x] = -1; continue; }
+    const k = .62 + .38 * r * r, sx = Math.round(C + nx * k * C), sy = Math.round(C + ny * k * C);
+    idx[y * S + x] = Math.min(S - 1, Math.max(0, sy)) * S + Math.min(S - 1, Math.max(0, sx));
+  }
+}
+function render(){
+  draw();
+  const a = g.getImageData(0, 0, S, S).data, o = out.createImageData(S, S), d = o.data;
+  for (let i = 0; i < S * S; i++){
+    const j = idx[i]; if (j < 0) continue;
+    const x = i % S - C, y = (i / S | 0) - C, v = Math.max(0, 1 - (x * x + y * y) / (C * C) * .85);
+    const r = a[j * 4], gg = a[j * 4 + 1], b = a[j * 4 + 2], l = (r * .3 + gg * .59 + b * .11);
+    d[i * 4] = (l * .55 + r * .45) * v; d[i * 4 + 1] = (l * .6 + gg * .4) * v; d[i * 4 + 2] = (l * .6 + b * .4) * v * .92; d[i * 4 + 3] = 255;
+  }
+  out.putImageData(o, 0, 0);
+}
+const gr = $("grain"), gc = gr.getContext("2d"), gi = gc.createImageData(260, 260);
+function grain(){ const d = gi.data; for (let i = 0; i < d.length; i += 4){ const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } gc.putImageData(gi, 0, 0); }
+function clock(){ const n = new Date(); $("clk").textContent = "CAM 01 // " + n.toLocaleDateString() + " " + n.toLocaleTimeString(); }
+
+let last = 0;
+function loop(t){ if (t - last > 110){ last = t; render(); grain(); clock(); } requestAnimationFrame(loop); }
+function start(){
+  $("ask").style.display = "none"; $("rm").textContent = "ROOM " + room;
+  scene = pick(); buildMap(); requestAnimationFrame(loop);
+  setInterval(() => { scene = pick(); }, 15000);
+}
+$("rf").onclick = () => { const L = $("lost"); L.style.display = "flex"; setTimeout(() => { scene = pick(); L.style.display = "none"; }, 900 + Math.random() * 1200); };
+$("chg").onclick = () => { localStorage.removeItem("seccam_room"); location.reload(); };
+$("pair").onclick = () => { const v = $("rn").value.replace(/\D/g, ""); if (!v) return; room = v; localStorage.setItem("seccam_room", v); start(); };
+$("rn").addEventListener("keydown", e => { if (e.key === "Enter") $("pair").click(); });
+if (room) start(); else $("ask").style.display = "flex";
+</script></body></html>

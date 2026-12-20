@@ -107,6 +107,23 @@ async function route(){
   }
 }
 
+async function appHash(s){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("APP:" + s.toUpperCase().replace(/[^A-Z0-9]/g, ""))); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+function unlockApp(){
+  line("> " + (dest.app || name.toUpperCase()) + " is a licensed application.", "warn");
+  line("> enter license key to launch.", "dim");
+  const box = el("div"); const inp = el("input"); inp.type = "password"; inp.autocomplete = "off"; inp.spellcheck = false;
+  const go = el("button", null, "[ LAUNCH ]"); box.appendChild(inp); box.appendChild(el("br")); box.appendChild(go); stage.appendChild(box); inp.focus();
+  let busy = false;
+  const tryKey = async () => {
+    if (busy || !inp.value.trim()) return; busy = true;
+    line("> verifying license...", "dim"); await sleep(rand(600, 1300));
+    if (await appHash(inp.value) === dest.lock){
+      line("> license valid. launching " + (dest.app || name.toUpperCase()) + ".", "dim"); await sleep(400); location.replace(dest.url);
+    } else { line("  license rejected. purchase a valid key.", "bad"); inp.value = ""; inp.focus(); busy = false; }
+  };
+  go.onclick = tryKey; inp.addEventListener("keydown", e => { if (e.key === "Enter") tryKey(); });
+}
+
 async function run(){
   if (dest.type === "static"){
     line("AMNESIA_ relay // destination: " + name, "dim");
@@ -129,6 +146,8 @@ async function run(){
     badScreen("dead"); glitch(big, 1);
     const rb = el("button", null, "[ RETRY ]"); stage.appendChild(rb);
     rb.onclick = () => { glitch(big, 3); setTimeout(() => glitch(big, 1), 600); };
+  } else if (dest.type === "locked"){
+    unlockApp();
   } else if (dest.type === "seized"){
     showSeized();
   } else if (dest.type === "hack"){

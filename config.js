@@ -37,6 +37,10 @@ const DESTINATIONS = {
   "jcode-bar": { type: "go", url: SITE + "jcode-bar", speed: [0.6, 1.4] },   // official, steady
   taskat:      { type: "go", url: SITE + "taskat",    speed: [1.0, 3.5] },   // shady, unpredictable
 
+  // Purchased apps: the Relay asks for a license key (stored as a hash; current key: password)
+  seccam:   { type: "locked", app: "SecCam",   lock: "7296b9e7ac2304ab2d381fb1a0931a5098898c3d68fae1a69eac7913959757a6", url: "seccam/", speed: [0.6, 1.4], keepFate: true },
+  daredash: { type: "locked", app: "DareDash", lock: "7296b9e7ac2304ab2d381fb1a0931a5098898c3d68fae1a69eac7913959757a6", url: SITE + "daredash", speed: [0.4, 1.0], keepFate: true },
+
   // ---- GoSearch entries 1-11 ----
   "slay-dragon":    { type: "go", url: PAGES + "slay-dragon" },
   "cannabis-world": { type: "go", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
