@@ -16,6 +16,10 @@
   #out{margin-top:22px;min-height:3.2em;white-space:pre-wrap;color:#7a7a7a}
   #out.bad{color:#a33}
   #out.ok{color:#cfcfcf}
+  #out.leo{color:#9fb8e8;border-left:3px solid #3a5fa8;padding-left:12px;text-shadow:0 0 6px rgba(60,100,200,.35)}
+  #out.leo b{color:#e6eeff;letter-spacing:2px}
+  body.leo{animation:siren 1.4s 3}
+  @keyframes siren{0%,100%{background:#000}25%{background:#0a0f24}75%{background:#1a0306}}
   #foot{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:2px;color:#262626}
   /* the Index: the page bleeds */
   body{transition:background 20s}
@@ -64,16 +68,46 @@ inp.addEventListener("keydown", async e => {
   await type(out, "VERIFYING . . .", 60); await sleep(700 + Math.random() * 900);
   const h = await sha(norm(raw));
   if (typeof INDEX_HASH !== "undefined" && h === INDEX_HASH) return theIndex();
-  const job = (typeof JOBS !== "undefined") && JOBS[h];
-  if (job){
+  let job = (typeof JOBS !== "undefined") && JOBS[h];
+  if (!job && typeof SEIZED_JOB !== "undefined" && h === await sha("SEIZED" + await seizedCount())) job = SEIZED_JOB;
+  if (typeof job === "string") job = { ref: job };
+  if (job && job.board === "jcode"){
+    out.className = "leo"; document.body.classList.remove("leo"); void document.body.offsetWidth; document.body.classList.add("leo");
+    siren();
+    let t = "JCODE // INTAKE CONFIRMED\nREF " + job.ref + "-" + ref() + " // EVIDENCE ENTERED INTO CUSTODY\nCOMPENSATION AUTHORIZED: " + (job.dos || 0) + " DOS\nTRACE ADJUSTED. THANK YOU FOR YOUR COOPERATION.";
+    if (job.seize){ seize(job.seize); t += "\n\nENFORCEMENT ACTION: " + (job.site || job.seize.toUpperCase()) + " // DOMAIN SEIZED"; }
+    await type(out, t, 16);
+  } else if (job){
     out.className = "ok";
-    await type(out, "ARTIFACT LOGGED.\nREF " + job + " // " + ref() + " // CUSTODY ACCEPTED", 22);
+    await type(out, "ARTIFACT LOGGED.\nREF " + job.ref + " // " + ref() + " // CUSTODY ACCEPTED" + (job.dos ? "\nRELEASED FROM ESCROW: " + job.dos + " DOS" : ""), 22);
   } else {
     out.className = "bad";
     await type(out, WRONG[Math.floor(Math.random() * WRONG.length)], 55);
   }
   inp.value = ""; inp.disabled = false; inp.focus(); busy = false;
 });
+
+
+// ---------- seizures (shared with the Relay through this browser's storage) ----------
+function localSeized(){ try { return JSON.parse(localStorage.getItem("dl_seized") || "[]"); } catch(e){ return []; } }
+function seize(key){ const l = localSeized(); if (!l.includes(key)){ l.push(key); try { localStorage.setItem("dl_seized", JSON.stringify(l)); } catch(e){} } }
+async function seizedCount(){
+  const set = new Set(localSeized());
+  try {
+    const src = await (await fetch("../config.js", { cache: "no-store" })).text();
+    const D = new Function(src + "; return DESTINATIONS;")();
+    for (const k in D) if (D[k].type === "seized") set.add(k);
+  } catch(e){}
+  return set.size;
+}
+function siren(){
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.type = "square"; o.connect(g); g.connect(a.destination); g.gain.value = .04;
+    const t = a.currentTime; for (let i = 0; i < 4; i++){ o.frequency.setValueAtTime(880, t + i * .5); o.frequency.setValueAtTime(660, t + i * .5 + .25); }
+    g.gain.setValueAtTime(.04, t + 1.8); g.gain.linearRampToValueAtTime(0, t + 2.1); o.start(t); o.stop(t + 2.2);
+  } catch(e){}
+}
 
 // ---------- blood ----------
 const cv = $("blood"), cx = cv.getContext("2d"); let drips = [], bleeding = false;
