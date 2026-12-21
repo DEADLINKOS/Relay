@@ -32,6 +32,7 @@ function hash(s){ let h = 2166136261; for (const c of s){ h ^= c.charCodeAt(0); 
 function pick(){
   const f = (typeof FEED !== "undefined" && FEED[room]) || "auto";
   if (f !== "auto") return f;
+  return "empty";
   const bucket = Math.floor(Date.now() / 60000 / (typeof AUTO_MINUTES !== "undefined" ? AUTO_MINUTES : 3));
   const w = (typeof AUTO !== "undefined") ? AUTO : { empty: 1 };
   let r = hash(room + ":" + bucket) * Object.values(w).reduce((a, b) => a + b, 0);
@@ -104,23 +105,49 @@ function doll(x, b, s){
   g.fillStyle = "#0a0a0a"; g.beginPath(); g.ellipse(x - s * .09, b - s * .78, s * .045, s * .055, 0, 0, 7); g.ellipse(x + s * .09, b - s * .78, s * .045, s * .055, 0, 0, 7); g.fill();
   g.fillStyle = "#e8dccb"; g.fillRect(x - s * .44, b - s * .2, s * .12, s * .1); g.fillRect(x + s * .32, b - s * .2, s * .12, s * .1);
 }
+let eyeGrain = null;
 function eye(){
-  g.fillStyle = "#1a1210"; g.fillRect(0, 0, S, S);
-  const sk = g.createRadialGradient(C, C, 40, C, C, 300); sk.addColorStop(0, "#7a5a48"); sk.addColorStop(1, "#1a1210"); g.fillStyle = sk; g.fillRect(0, 0, S, S);
-  g.fillStyle = "#d9cfc2"; g.beginPath(); g.ellipse(C, C, 210, 120, 0, 0, 7); g.fill();
-  const look = Math.sin(performance.now() / 1700) * 14;
-  g.fillStyle = "#3b2a1c"; g.beginPath(); g.arc(C + look, C, 92, 0, 7); g.fill();
-  for (let i = 0; i < 60; i++){ const a = i / 60 * 6.283; g.strokeStyle = "rgba(20,12,6,.5)"; g.beginPath(); g.moveTo(C + look + Math.cos(a) * 40, C + Math.sin(a) * 40); g.lineTo(C + look + Math.cos(a) * 90, C + Math.sin(a) * 90); g.stroke(); }
-  g.fillStyle = "#000"; g.beginPath(); g.arc(C + look, C, 38, 0, 7); g.fill();
-  g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.arc(C + look - 22, C - 26, 10, 0, 7); g.fill();
-  g.strokeStyle = "rgba(160,30,30,.5)"; g.lineWidth = 1.5; for (let i = 0; i < 9; i++){ const y = C - 60 + i * 15; g.beginPath(); g.moveTo(C - 205, y); g.quadraticCurveTo(C - 150, y + 8, C - 100, y - 4); g.stroke(); }
-  g.fillStyle = "#2a1a14"; g.beginPath(); g.ellipse(C, C - 118, 230, 40, 0, 0, 7); g.fill();
+  const t = performance.now();
+  g.fillStyle = "#120c0a"; g.fillRect(0, 0, S, S);
+  const sk = g.createRadialGradient(C, C, 60, C, C, 320); sk.addColorStop(0, "#5a4236"); sk.addColorStop(1, "#0c0806"); g.fillStyle = sk; g.fillRect(0, 0, S, S);
+  // the eye: wide open, white showing all the way round
+  g.save(); g.beginPath(); g.ellipse(C, C + 4, 200, 132, 0, 0, 7); g.clip();
+  const wh = g.createRadialGradient(C, C, 20, C, C + 10, 210); wh.addColorStop(0, "#d8d2c6"); wh.addColorStop(.7, "#a89f90"); wh.addColorStop(1, "#3a302a"); g.fillStyle = wh; g.fillRect(0, 0, S, S);
+  // grainy shading baked once
+  if (!eyeGrain){ eyeGrain = document.createElement("canvas"); eyeGrain.width = eyeGrain.height = S; const q = eyeGrain.getContext("2d"), im = q.createImageData(S, S); for (let i = 0; i < im.data.length; i += 4){ const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 46; } q.putImageData(im, 0, 0); }
+  g.globalCompositeOperation = "multiply"; g.drawImage(eyeGrain, 0, 0); g.globalCompositeOperation = "source-over";
+  // veins
+  g.strokeStyle = "rgba(120,30,30,.35)"; g.lineWidth = 1.2;
+  for (let i = 0; i < 7; i++){ const y = C - 50 + i * 17; g.beginPath(); g.moveTo(C - 200, y); g.quadraticCurveTo(C - 150, y + 9, C - 110, y - 3); g.stroke(); g.beginPath(); g.moveTo(C + 200, y + 5); g.quadraticCurveTo(C + 150, y - 6, C + 115, y + 4); g.stroke(); }
+  // pupil only: fixed on you, with a tiny tremor
+  const jx = Math.sin(t / 97) * 1.2, jy = Math.cos(t / 131) * 1;
+  const pg = g.createRadialGradient(C + jx, C + jy, 3, C + jx, C + jy, 30); pg.addColorStop(0, "#000"); pg.addColorStop(.8, "#050303"); pg.addColorStop(1, "rgba(5,3,3,0)");
+  g.fillStyle = pg; g.beginPath(); g.arc(C + jx, C + jy, 30, 0, 7); g.fill();
+  // lid shadow
+  const ls = g.createLinearGradient(0, C - 132, 0, C - 70); ls.addColorStop(0, "rgba(0,0,0,.75)"); ls.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = ls; g.fillRect(0, 0, S, S);
+  g.restore();
+  g.strokeStyle = "rgba(20,10,8,.9)"; g.lineWidth = 6; g.beginPath(); g.ellipse(C, C + 4, 200, 132, 0, 0, 7); g.stroke();
+}
+// someone walking past the door, left to right or right to left
+let walker = null;
+function walkerTick(){
+  if (scene !== "empty" || walker) return;
+  if (typeof FEED !== "undefined" && FEED[room] && FEED[room] !== "auto") return;
+  walker = { t0: performance.now(), dir: Math.random() < .5 ? 1 : -1, dur: 4200 + Math.random() * 2600, h: 300 + Math.random() * 90, fast: Math.random() < .2 };
+}
+function drawWalker(){
+  if (!walker) return;
+  const p = (performance.now() - walker.t0) / (walker.fast ? walker.dur * .5 : walker.dur);
+  if (p > 1){ walker = null; return; }
+  const x = walker.dir > 0 ? -120 + p * (S + 240) : S + 120 - p * (S + 240), bob = Math.abs(Math.sin(p * 22)) * 6;
+  person(x, S - 70 - bob, walker.h, { still: true });
 }
 function draw(){
   const t = performance.now(), flick = (Math.random() < .03 ? .45 : 1) * (.93 + Math.sin(t / 130) * .03);
   if (scene === "eye") return eye();
   hall(flick);
   const f = far();
+  if (scene === "empty") drawWalker();
   switch (scene){
     case "package": box(C - 30, S - 60, 120, true); break;
     case "bomb": box(C - 20, S - 60, 120, true); g.strokeStyle = "#a22"; g.lineWidth = 3; g.beginPath(); g.moveTo(C - 60, S - 120); g.bezierCurveTo(C - 40, S - 150, C + 10, S - 100, C + 30, S - 130); g.stroke();
@@ -168,6 +195,7 @@ function start(){
   $("ask").style.display = "none"; $("rm").textContent = "ROOM " + room;
   scene = pick(); buildMap(); requestAnimationFrame(loop);
   setInterval(() => { scene = pick(); }, 15000);
+  (function nextWalk(){ setTimeout(() => { walkerTick(); nextWalk(); }, (typeof WALK_EVERY !== "undefined" ? WALK_EVERY[0] + Math.random() * (WALK_EVERY[1] - WALK_EVERY[0]) : 25 + Math.random() * 45) * 1000); })();
 }
 $("rf").onclick = () => { const L = $("lost"); L.style.display = "flex"; setTimeout(() => { scene = pick(); L.style.display = "none"; }, 900 + Math.random() * 1200); };
 $("chg").onclick = () => { localStorage.removeItem("seccam_room"); location.reload(); };

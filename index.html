@@ -381,7 +381,7 @@ async function intrusion(){
   try { ac(); } catch(e){}
   rc.remove(); line("> reconnecting...", "dim");
   await sleep(rand(500, 1400));
-  await jumpscare();
+  await (Math.random() < (typeof EYE_CHANCE !== "undefined" ? EYE_CHANCE : .25) ? eyeWatch() : jumpscare());
   document.body.classList.add("hacked");
   log.innerHTML = ""; fill.parentNode.style.display = "none";
   line("> " + hops[cut] + ": REMOTE SHELL OPENED // ORIGIN MASKED", "bad");
@@ -392,6 +392,61 @@ async function intrusion(){
   const b = el("button", null, "[ CUT THE CONNECTION ]"); stage.appendChild(b); b.focus();
   b.onclick = () => { warpScreech(1.1, .9); stopDrone = drone(); triesLeft = dest.tries || 2; document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 500); startHack(); };
 }
+// rarer opener: near-silent low static, one eye looking around, then it finds you and the feed tears
+function eyeWatch(){
+  return new Promise(res => {
+    const sc = $("scare"), cv = $("noise"), cx = cv.getContext("2d"), svg = sc.querySelector("svg");
+    svg.style.display = "none"; sc.style.display = "block"; sc.classList.remove("inv");
+    const W = 480, H = Math.round(480 * innerHeight / innerWidth); cv.width = W; cv.height = H; cv.style.imageRendering = "auto";
+    // the eye, drawn once: wide whites, grain, veins, no iris, no shine
+    const E = 360, eyeC = document.createElement("canvas"); eyeC.width = E; eyeC.height = E; const e = eyeC.getContext("2d");
+    e.save(); e.beginPath(); e.ellipse(E / 2, E / 2, 170, 104, 0, 0, 7); e.clip();
+    const wh = e.createRadialGradient(E / 2, E / 2, 10, E / 2, E / 2 + 8, 180); wh.addColorStop(0, "#cfc8bc"); wh.addColorStop(.7, "#948a7c"); wh.addColorStop(1, "#2a221e"); e.fillStyle = wh; e.fillRect(0, 0, E, E);
+    const gi = e.getImageData(0, 0, E, E); for (let i = 0; i < gi.data.length; i += 4){ const n = (Math.random() - .5) * 60; gi.data[i] += n; gi.data[i + 1] += n; gi.data[i + 2] += n; } e.putImageData(gi, 0, 0);
+    e.strokeStyle = "rgba(110,25,25,.4)"; e.lineWidth = 1;
+    for (let i = 0; i < 8; i++){ const y = E / 2 - 50 + i * 14; e.beginPath(); e.moveTo(10, y); e.quadraticCurveTo(50, y + 8, 90, y - 3); e.stroke(); e.beginPath(); e.moveTo(E - 10, y + 4); e.quadraticCurveTo(E - 50, y - 6, E - 92, y + 3); e.stroke(); }
+    const lid = e.createLinearGradient(0, E / 2 - 104, 0, E / 2 - 40); lid.addColorStop(0, "rgba(0,0,0,.8)"); lid.addColorStop(1, "rgba(0,0,0,0)"); e.fillStyle = lid; e.fillRect(0, 0, E, E);
+    e.restore();
+    e.strokeStyle = "rgba(8,4,4,.95)"; e.lineWidth = 7; e.beginPath(); e.ellipse(E / 2, E / 2, 170, 104, 0, 0, 7); e.stroke();
+    // a quiet hiss under everything
+    let hiss = null;
+    try { const c = ac(), b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = b; n.loop = true; f.type = "lowpass"; f.frequency.value = 900; g.gain.value = .035;
+      n.connect(f); f.connect(g); g.connect(c.destination); n.start(); hiss = { n, g }; } catch(err){}
+    // where the pupil looks: around the room, then at you
+    const path = [[0, 0, 0], [-.8, -.2, 700], [-.8, -.2, 1500], [.7, .3, 1900], [.7, .3, 2700], [.2, -.6, 3000], [.2, -.6, 3500], [0, 0, 3700]];
+    const LOOK = 5200, OUT = 700, t0 = performance.now();
+    const snap = document.createElement("canvas"); snap.width = W; snap.height = H; const sx = snap.getContext("2d");
+    let tore = false;
+    function at(t){ for (let i = 1; i < path.length; i++){ if (t < path[i][2]){ const a = path[i - 1], b = path[i], k = (t - a[2]) / (b[2] - a[2]), q = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; } } return [0, 0]; }
+    function frame(){
+      const t = performance.now() - t0, outP = Math.max(0, (t - LOOK) / OUT);
+      const img = cx.createImageData(W, H);
+      for (let i = 0; i < img.data.length; i += 4){ const v = Math.random() * 26; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+      cx.putImageData(img, 0, 0);
+      const fade = Math.min(1, t / 900), sz = Math.min(W, H) * .95;
+      cx.globalAlpha = fade * (.85 + Math.random() * .1); cx.drawImage(eyeC, (W - sz) / 2, (H - sz) / 2, sz, sz);
+      const [lx, ly] = at(t), k = sz / E, px = W / 2 + lx * 95 * k + Math.sin(t / 70) * .6, py = H / 2 + ly * 40 * k;
+      const r = (t > 3700 ? 17 - Math.min(5, (t - 3700) / 250) : 17) * k;
+      const pg = cx.createRadialGradient(px, py, 1, px, py, r); pg.addColorStop(0, "#000"); pg.addColorStop(.8, "#040202"); pg.addColorStop(1, "rgba(4,2,2,0)");
+      cx.fillStyle = pg; cx.beginPath(); cx.arc(px, py, r, 0, 7); cx.fill(); cx.globalAlpha = 1;
+      // a slow scanline drifting down
+      cx.fillStyle = "rgba(255,255,255,.035)"; cx.fillRect(0, (t / 8) % H, W, 3);
+      if (outP > 0){
+        if (!tore){ tore = true; if (hiss) hiss.g.gain.value = 0; try { warpScreech(.8, .9); } catch(err){} }
+        sx.clearRect(0, 0, W, H); sx.drawImage(cv, 0, 0);
+        for (let i = 0; i < 6 + outP * 40; i++){ const y = Math.random() * H, h = 2 + Math.random() * (10 + outP * 50); cx.drawImage(snap, 0, y, W, h, (Math.random() - .5) * (40 + outP * 300), y, W, h); }
+        cx.globalCompositeOperation = "lighter"; cx.globalAlpha = .4; cx.drawImage(snap, 6 + outP * 20, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over";
+        if (Math.random() < .3) sc.classList.toggle("inv");
+        for (let i = 0; i < outP * 70; i++) cx.clearRect(Math.random() * W, Math.random() * H, 10 + Math.random() * 90 * outP, 3 + Math.random() * 30 * outP);
+      }
+      if (outP >= 1){ try { hiss && hiss.n.stop(); } catch(err){} sc.style.display = "none"; sc.classList.remove("inv"); cv.style.imageRendering = "pixelated"; return res(); }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
 function jumpscare(){
   return new Promise(res => {
     const sc = $("scare"), cv = $("noise"), cx = cv.getContext("2d"), svg = sc.querySelector("svg");

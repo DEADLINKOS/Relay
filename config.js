@@ -17,6 +17,7 @@ const ALL_OPEN = false;
 // Win = continue to the page. Closed sites stay closed. Hub apps (GoSearch, DEADDROP_, markets, job apps) are not affected.
 const HACK_WEB = true;
 const HACK_CHANCE = 0.35; // 0 = never, 1 = every time
+const EYE_CHANCE = 0.25;   // share of hacks that open with the watching eye instead of the red X's
 
 const SPEED = { min: 0.6, max: 3.5 };
 const STALL_CHANCE = 0.15;
