@@ -26,6 +26,25 @@ const JOBS = {
 // Live answer: "SEIZED" + the number of sites currently seized (Relay config + any seized by JCODE jobs). Pays like a job.
 const SEIZED_JOB = { ref: "JID-187", dos: 15, board: "taskat" };
 
+// Tango Down contracts: hash of a username -> what dropping it does.
+//   kind: "hacker" removes that hacker's intrusions from the Relay (in the submitting player's browser;
+//         list it in DROPPED_HACKERS in the Relay's config.js to remove it for everyone).
+//   kind: "threat" / "user" only confirms the hit; the GM applies the effect at the table.
+//   If you rename a hacker in the Relay config (HACKER_X / HACKER_EYE), re-hash it here with hash.html.
+const TANGO_FEE = 75;
+const TARGETS = {
+  "9fb2a8f2e287856682b508721b3b6cec9cab47322a8ca7963505ef7172e04ef4": { kind: "hacker", drop: "x" },     // deadpix (red X hacks)
+  "3d8ff9e07ab7726ea90e9e291e62d2af71b441a643953be08b815ef2844843f1": { kind: "hacker", drop: "eye" },   // lidless (eye hacks)
+  "3cc59e94bc94c52c109d03b062d03e7c8209dce4457d435896f0910954fe9c07": { kind: "threat" },  // dollm4ker (TASKAT)
+  "c323f510fcc7787523802943f28fa001dfe2f27fff10d7562136281ed8a2747a": { kind: "user" },    // bigbonza1 (TASKAT)
+  "7b5348cabf276e670ae5b8b59c2f662aaf9628a4e5f90702b6513c6bc1ca5e77": { kind: "user" },    // giftofgab (TASKAT)
+  "e11343848148f2442a29c38b7bf6e07716596352d8a3e0630eeaa5a73f2a335a": { kind: "user" },    // fukuandallurbiches (TASKAT)
+  "3c601ed7b6688e73ec8d1730cc9639eb046246a84ff590467dcdbabec50a3190": { kind: "user" },    // window_seat (DarkBook)
+  "724f7e19441b9a6add9fc8f7089a355bd8a9adf05e796d320f13c173487a860f": { kind: "user" },    // c0ldbrew (DarkBook)
+  "395f47d20a986e40b02e4471567d7fb6a5400dd12139395a1058dd5be401d99c": { kind: "user" },    // lurk_mode (DarkBook)
+  "edf41848a26c17d07202bd0b531ca7e40c9ce1824e8d2990b23be00aec658388": { kind: "user" },    // hush_ai (DarkBook)
+};
+
 // Black Index: hash of the full key (all fragments in order).
 // test key: "black index test"
 const INDEX_HASH = "e574730a26a1dc01a29001998a3c21af6268d4899ce21a36e0695e2a4bff3cba";

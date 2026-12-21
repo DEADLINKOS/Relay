@@ -28,9 +28,20 @@
   body.red .cur{background:#6e0000}
   body.red #row{border-color:#4a0000;transition:border-color 5s}
   #blood{position:fixed;inset:0;pointer-events:none;z-index:5}
+  /* Tango Down contract */
+  #out.td{color:#b9b48a;border-left:3px solid #5b5a2e;padding-left:12px;letter-spacing:1px}
+  #out.td b{color:#e8e2b0;letter-spacing:3px}
+  body.td{background:#07080400}
+  #scope{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity 1.2s}
+  #scope.on{opacity:1}
+  #scope svg{position:absolute;left:50%;top:50%;width:min(70vh,70vw);height:min(70vh,70vw);transform:translate(-50%,-50%) scale(1.25);transition:transform 3.5s cubic-bezier(.2,.7,.2,1)}
+  #scope.lock svg{transform:translate(-50%,-50%) scale(1)}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
 </style>
 </head><body>
 <canvas id="blood"></canvas>
+<div id="scope"><svg viewBox="0 0 200 200" fill="none" stroke="#5b5a2e" stroke-width=".8"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="3" stroke="#8a2a1a"/><path d="M100 8v70M100 122v70M8 100h70M122 100h70"/><path d="M100 84v6M100 110v6M84 100h6M110 100h6" stroke-width=".5"/><path d="M92 60h16M94 70h12M92 130h16M94 140h12M60 92v16M70 94v12M130 92v16M140 94v12" stroke-width=".5"/></svg></div>
+<div id="flash"></div>
 <div id="wrap">
   <div id="hdr">DEADDROP_ // CUSTODIAL INTAKE NODE 04 // TLS-EPHEMERAL</div>
   <div id="prompt"></div>
@@ -68,13 +79,15 @@ inp.addEventListener("keydown", async e => {
   await type(out, "VERIFYING . . .", 60); await sleep(700 + Math.random() * 900);
   const h = await sha(norm(raw));
   if (typeof INDEX_HASH !== "undefined" && h === INDEX_HASH) return theIndex();
+  const tgt = (typeof TARGETS !== "undefined") && TARGETS[h];
+  if (tgt){ await contract(raw, h, tgt); inp.value = ""; inp.disabled = false; inp.focus(); busy = false; return; }
   let job = (typeof JOBS !== "undefined") && JOBS[h];
   if (!job && typeof SEIZED_JOB !== "undefined" && h === await sha("SEIZED" + await seizedCount())) job = SEIZED_JOB;
   if (typeof job === "string") job = { ref: job };
   if (job && job.board === "jcode"){
     out.className = "leo"; document.body.classList.remove("leo"); void document.body.offsetWidth; document.body.classList.add("leo");
     siren();
-    let t = "JCODE // INTAKE CONFIRMED\nREF " + job.ref + "-" + ref() + " // EVIDENCE ENTERED INTO CUSTODY\nCOMPENSATION AUTHORIZED: " + (job.dos || 0) + " DOS\nTRACE ADJUSTED. THANK YOU FOR YOUR COOPERATION.";
+    let t = "JCODE // INTAKE CONFIRMED\nREF " + job.ref + "-" + ref() + " // EVIDENCE ENTERED INTO CUSTODY\nCOMPENSATION AUTHORIZED: " + (job.dos || 0) + " DOS\nTHANK YOU FOR YOUR COOPERATION.";
     if (job.seize){ seize(job.seize); t += "\n\nENFORCEMENT ACTION: " + (job.site || job.seize.toUpperCase()) + " // DOMAIN SEIZED"; }
     await type(out, t, 16);
   } else if (job){
@@ -87,6 +100,36 @@ inp.addEventListener("keydown", async e => {
   inp.value = ""; inp.disabled = false; inp.focus(); busy = false;
 });
 
+
+
+// ---------- Tango Down contracts ----------
+function localDropped(){ try { return JSON.parse(localStorage.getItem("dl_dropped") || "[]"); } catch(e){ return []; } }
+function markDropped(k){ const l = localDropped(); if (!l.includes(k)){ l.push(k); try { localStorage.setItem("dl_dropped", JSON.stringify(l)); } catch(e){} } }
+function shot(){
+  try {
+    const A = new (window.AudioContext || window.webkitAudioContext)(), t = A.currentTime + .02;
+    const n = A.createBufferSource(), b = A.createBuffer(1, A.sampleRate * .9, A.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
+    n.buffer = b; const f = A.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1400; const g = A.createGain(); g.gain.value = .9;
+    n.connect(f); f.connect(g); g.connect(A.destination); n.start(t);
+    const o = A.createOscillator(), og = A.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(35, t + .3);
+    og.gain.setValueAtTime(.6, t); og.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(og); og.connect(A.destination); o.start(t); o.stop(t + .4);
+  } catch(e){}
+}
+async function contract(raw, h, tgt){
+  const who = raw.trim().replace(/\s+/g, "_").toUpperCase(), key = tgt.drop ? "hacker-" + tgt.drop : "user-" + h.slice(0, 12);
+  out.className = "td";
+  if (localDropped().includes(key)){ await type(out, "TANGO DOWN // TARGET " + who + "\nSTATUS: ALREADY CONFIRMED. NO ACTION TAKEN.", 22); return; }
+  const sc = $("scope"); sc.classList.remove("lock"); sc.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => sc.classList.add("lock")));
+  await type(out, "TANGO DOWN // CONTRACT RECEIVED\nTARGET: " + who + "\nFEE: " + (typeof TANGO_FEE !== "undefined" ? TANGO_FEE : 75) + " DOS\nSTATUS: ACQUIRING", 22);
+  for (let i = 0; i < 3; i++){ await sleep(900); out.textContent += " ."; }
+  await sleep(1400); shot();
+  const fl = $("flash"); fl.style.transition = "none"; fl.style.opacity = ".55"; requestAnimationFrame(() => { fl.style.transition = "opacity 1.4s"; fl.style.opacity = "0"; });
+  markDropped(key);
+  await sleep(900); sc.classList.remove("on");
+  out.innerHTML = out.innerHTML.replace(/STATUS: ACQUIRING[ .]*$/, "STATUS: <b>CONFIRMED. TANGO DOWN.</b>");
+  if (tgt.kind === "hacker"){ await sleep(500); out.innerHTML += "\nSIGNAL TERMINATED."; }
+}
 
 // ---------- seizures (shared with the Relay through this browser's storage) ----------
 function localSeized(){ try { return JSON.parse(localStorage.getItem("dl_seized") || "[]"); } catch(e){ return []; } }

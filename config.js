@@ -19,6 +19,8 @@ const HACK_WEB = true;
 const HACK_CHANCE = 0.35; // 0 = never, 1 = every time
 const EYE_CHANCE = 0.25;   // share of hacks that open with the watching eye instead of the red X's
 const HACKER_X   = "deadpix";   // the red X's. Signs "origin: deadpix" small in the corner when he takes you.
+// Hackers taken out at Tango Down for every player: add "x" (deadpix) and/or "eye" (lidless).
+const DROPPED_HACKERS = [];
 const HACKER_EYE = "lidless";   // the eye. His handle slips out only when you beat him with the timer nearly gone.
 const EYE_CLOSE  = 0.2;         // "nearly gone" = less than this share of the timer left
 
