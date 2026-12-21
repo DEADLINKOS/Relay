@@ -381,7 +381,8 @@ async function intrusion(){
   try { ac(); } catch(e){}
   rc.remove(); line("> reconnecting...", "dim");
   await sleep(rand(500, 1400));
-  await (Math.random() < (typeof EYE_CHANCE !== "undefined" ? EYE_CHANCE : .25) ? eyeWatch() : jumpscare());
+  dest.hacker = Math.random() < (typeof EYE_CHANCE !== "undefined" ? EYE_CHANCE : .25) ? "eye" : "x";
+  await (dest.hacker === "eye" ? eyeWatch() : jumpscare());
   document.body.classList.add("hacked");
   log.innerHTML = ""; fill.parentNode.style.display = "none";
   line("> " + hops[cut] + ": REMOTE SHELL OPENED // ORIGIN MASKED", "bad");
@@ -534,7 +535,7 @@ function jumpscare(){
 }
 
 // ---------- hacks ----------
-let triesLeft = 2, cleanup = null;
+let triesLeft = 2, cleanup = null, timeLeft = 1;
 function stop(){ if (cleanup){ cleanup(); cleanup = null; } }
 function startHack(){ stop(); clearInterval(trollIv); trollIv = null; clearFloats(); stage.innerHTML = ""; ({type:gType, timing:gTiming, memory:gMemory, grid:gGrid}[dest.game] || gType)(); }
 function result(win){
@@ -550,17 +551,22 @@ function result(win){
   if (win){
     clearFloats(); stage.appendChild(el("div", "reward", "SESSION RESTORED. RE-ROUTING."));
     const q = new URLSearchParams(location.search); q.set("rr", "1");
-    setTimeout(() => location.replace(location.pathname + "?" + q.toString()), 900);
+    // the eye hacker thought he had you: his handle slips out when you win at the last moment
+    const close = dest.hacker === "eye" && timeLeft < (typeof EYE_CLOSE !== "undefined" ? EYE_CLOSE : .2);
+    if (close) setTimeout(() => { const n = el("div", "dim", "> " + (typeof HACKER_EYE !== "undefined" ? HACKER_EYE : "lidless") + ": peer closed connection."); n.style.cssText = "font-size:12px;opacity:.55;margin-top:10px;letter-spacing:1px"; stage.appendChild(n); }, 500);
+    setTimeout(() => location.replace(location.pathname + "?" + q.toString()), close ? 3200 : 900);
   } else {
     const tr = el("div", "big bad huge gl", "TAKEN"); stage.appendChild(tr);
     badScreen("traced"); glitch(tr, 2); bleedFrom(tr, .6);
+    // the X hacker signs his work, small, after the noise dies down
+    if (dest.hacker === "x") setTimeout(() => { const n = el("div", null, "origin: " + (typeof HACKER_X !== "undefined" ? HACKER_X : "deadpix")); n.style.cssText = "position:fixed;right:14px;bottom:10px;font-size:10px;letter-spacing:2px;color:#5a1a20;opacity:0;transition:opacity 4s;z-index:60"; document.body.appendChild(n); requestAnimationFrame(() => n.style.opacity = ".7"); }, 6000);
     laugh(); setTimeout(laugh, 1300); say(); const lt = setInterval(() => { floatText(); floatText(); }, 300); setTimeout(() => clearInterval(lt), 9000);
   }
 }
 function timerBar(seconds, onEnd){
   const t = el("div", "timer"), f = el("div"); t.appendChild(f); stage.appendChild(t);
   const t0 = Date.now(), iv = setInterval(() => {
-    const p = 1 - (Date.now() - t0) / (seconds * 1000); f.style.width = Math.max(0, p * 100) + "%";
+    const p = 1 - (Date.now() - t0) / (seconds * 1000); f.style.width = Math.max(0, p * 100) + "%"; timeLeft = p;
     if (p <= 0){ clearInterval(iv); onEnd(); }
   }, 50);
   return () => clearInterval(iv);
