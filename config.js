@@ -76,7 +76,7 @@ const DESTINATIONS = {
   "pay-2":           { type: "dead", url: PAGES + "pay-2" },
   "kill-for-me":     { type: "static", url: PAGES + "kill-for-me" },
   "the-dollmaker":   { type: "go", url: PAGES + "the-dollmaker" },
-  "tango-down":      { type: "dead", url: PAGES + "tango-down" },                                             // exit scammed before the campaign started
+  "tango-down":      { type: "go", url: PAGES + "tango-down" },                                             // opened 2026-12-21
   shortwave:         { type: "go", url: PAGES + "shortwave", speed: [1.5, 4] },                               // replaces Faction Trading; slow, like tuning in
   "faction-trading": { type: "dead", url: PAGES + "faction-trading" },                                       // retired; old links show 404_
   "the-butcher":     { type: "static", url: PAGES + "the-butcher" },
