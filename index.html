@@ -85,7 +85,7 @@ const dest = Object.assign({}, (typeof DESTINATIONS !== "undefined" && DESTINATI
 if (typeof ALL_OPEN !== "undefined" && ALL_OPEN && dest.url && !dest.keepFate) dest.type = "go";
 // seized by a JCODE job submitted at DEADDROP_ in this browser
 try { if (JSON.parse(localStorage.getItem("dl_seized") || "[]").includes(name)){ dest.type = "seized"; dest.site = dest.site || name.replace(/-/g, " ").toUpperCase(); dest.caseNo = dest.caseNo || "Case 26-NX-04" + (10 + Math.floor(Math.random() * 80)) + "  |  JCODE referral"; } } catch(e){}
-if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.type === "go" && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate && !new URLSearchParams(location.search).has("rr") && Math.random() < (typeof HACK_CHANCE !== "undefined" ? HACK_CHANCE : 1)){
+if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.type === "go" && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate && !new URLSearchParams(location.search).has("rr") && (dest.alwaysHack || Math.random() < (typeof HACK_CHANCE !== "undefined" ? HACK_CHANCE : 1))){
   dest.type = "hack"; dest.game = ["type", "timing", "memory", "grid"][Math.floor(Math.random() * 4)];
   dest.difficulty = 1 + Math.floor(Math.random() * 3); dest.tries = 2;
 }
@@ -381,7 +381,7 @@ async function intrusion(){
   try { ac(); } catch(e){}
   rc.remove(); line("> reconnecting...", "dim");
   await sleep(rand(500, 1400));
-  dest.hacker = Math.random() < (typeof EYE_CHANCE !== "undefined" ? EYE_CHANCE : .25) ? "eye" : "x";
+  dest.hacker = dest.opener || (Math.random() < (typeof EYE_CHANCE !== "undefined" ? EYE_CHANCE : .25) ? "eye" : "x");
   await (dest.hacker === "eye" ? eyeWatch() : jumpscare());
   document.body.classList.add("hacked");
   log.innerHTML = ""; fill.parentNode.style.display = "none";

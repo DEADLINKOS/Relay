@@ -59,7 +59,7 @@ const DESTINATIONS = {
   "little-helper":  { type: "go", url: PAGES + "little-helper" },                                            // unreachable for now
   "death-log":      { type: "go", url: PAGES + "death-log", speed: [3, 5] },        // slow and heavy
   "forgive-me":     { type: "go", url: PAGES + "forgive-me" },
-  "heavens-smile":  { type: "go", url: PAGES + "heavens-smile", speed: [0.2, 0.5] }, // too fast: honeypot clue
+  "heavens-smile":  { type: "go", url: PAGES + "heavens-smile", speed: [0.2, 0.5], alwaysHack: true, opener: "eye" }, // always the eye hack; a win gets you in
   "zero-day":       {
     type: "go", title: "BREACH // Zero Day exploit locker",
     game: "memory", difficulty: 2, tries: 2,
