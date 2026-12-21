@@ -84,7 +84,7 @@ const DESTINATIONS = {
   "faction-trading": { type: "dead", url: PAGES + "faction-trading" },                                       // retired; old links show 404_
   "the-butcher":     { type: "static", url: PAGES + "the-butcher" },
   chair:             { type: "dead", url: PAGES + "chair" },
-  "witch-hunt":      { type: "seized", url: PAGES + "witch-hunt", site: "WITCH HUNT", caseNo: "Case 26-NX-0401  |  Operation LANTERN" },
+  "witch-hunt":      { type: "go", url: PAGES + "witch-hunt", site: "WITCH HUNT", caseNo: "Case 26-NX-0401  |  Operation LANTERN" },
   "organ-mart":      { type: "static", url: PAGES + "organ-mart", speed: [2, 4] },
   myriad:            { type: "seized", url: PAGES + "myriad", site: "MYRIAD", caseNo: "Case 26-NX-0377  |  Operation LANTERN" }
 };
