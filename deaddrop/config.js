@@ -36,12 +36,18 @@ const SEIZED_JOB = { ref: "JID-187", dos: 15, board: "taskat" };
 //   kind: "hacker" removes that hacker's intrusions from the Relay (in the submitting player's browser;
 //         list it in DROPPED_HACKERS in the Relay's config.js to remove it for everyone).
 //   kind: "threat" / "user" only confirms the hit; the GM applies the effect at the table.
+//   group + groupSize: members of one crew (the Catchers). Each drop reports how many are still active.
 //   If you rename a hacker in the Relay config (HACKER_X / HACKER_EYE), re-hash it here with hash.html.
 const TANGO_FEE = 75;
 const TARGETS = {
   "9fb2a8f2e287856682b508721b3b6cec9cab47322a8ca7963505ef7172e04ef4": { kind: "hacker", drop: "x" },     // deadpix (red X hacks)
   "3d8ff9e07ab7726ea90e9e291e62d2af71b441a643953be08b815ef2844843f1": { kind: "hacker", drop: "eye" },   // lidless (eye hacks)
   "3cc59e94bc94c52c109d03b062d03e7c8209dce4457d435896f0910954fe9c07": { kind: "threat" },  // dollm4ker (TASKAT)
+  "2877376276291430a0f576bb79a54584c4f95bd57a2eeb0699cf4159139006c5": { kind: "threat" },  // drop0ff (Courier, SecCam package label)
+  "12eb41babf4043dcfff3153d0031d3e538b720009f49af596802eddbbc7e724e": { kind: "threat" },  // nolowballs (the Buyer)
+  "fdb28de9dd87f861b51acc60b4786e07190eb982270d57b5b241b508eadc3195": { kind: "threat", group: "catchers", groupSize: 3 },  // captainhook (Catcher)
+  "b6f95812efdba3214af8cbe25fbf86ef633f8fccd5d480348fb784a64940bade": { kind: "threat", group: "catchers", groupSize: 3 },  // redline (Catcher)
+  "b53319e4a98e4a2c761b94c57b6cfdfc8846aedf57920725c78f3f732e8f41db": { kind: "threat", group: "catchers", groupSize: 3 },  // bigsinker (Catcher)
   "c323f510fcc7787523802943f28fa001dfe2f27fff10d7562136281ed8a2747a": { kind: "user" },    // bigbonza1 (TASKAT)
   "7b5348cabf276e670ae5b8b59c2f662aaf9628a4e5f90702b6513c6bc1ca5e77": { kind: "user" },    // giftofgab (TASKAT)
   "e11343848148f2442a29c38b7bf6e07716596352d8a3e0630eeaa5a73f2a335a": { kind: "user" },    // fukuandallurbiches (TASKAT)

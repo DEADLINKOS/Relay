@@ -120,7 +120,7 @@ function shot(){
   } catch(e){}
 }
 async function contract(raw, h, tgt){
-  const who = raw.trim().replace(/\s+/g, "_").toUpperCase(), key = tgt.drop ? "hacker-" + tgt.drop : "user-" + h.slice(0, 12);
+  const who = raw.trim().replace(/\s+/g, "_").toUpperCase(), key = tgt.drop ? "hacker-" + tgt.drop : (tgt.group ? "grp-" + tgt.group + "-" : "user-") + h.slice(0, 12);
   out.className = "td";
   if (localDropped().includes(key)){ await type(out, "TANGO DOWN // TARGET " + who + "\nSTATUS: ALREADY CONFIRMED. NO ACTION TAKEN.", 22); return; }
   const sc = $("scope"); sc.classList.remove("lock"); sc.classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => sc.classList.add("lock")));
@@ -132,6 +132,10 @@ async function contract(raw, h, tgt){
   await sleep(900); sc.classList.remove("on");
   out.innerHTML = out.innerHTML.replace(/STATUS: ACQUIRING[ .]*$/, "STATUS: <b>CONFIRMED. TANGO DOWN.</b>");
   if (tgt.kind === "hacker"){ await sleep(500); out.innerHTML += "\nSIGNAL TERMINATED."; }
+  if (tgt.group){
+    const left = Math.max(0, (tgt.groupSize || 1) - localDropped().filter(k => k.indexOf("grp-" + tgt.group + "-") === 0).length);
+    await sleep(500); out.innerHTML += left ? "\nASSOCIATES STILL ACTIVE: " + left + "." : "\nCREW ELIMINATED.";
+  }
 }
 
 // ---------- seizures (shared with the Relay through this browser's storage) ----------
