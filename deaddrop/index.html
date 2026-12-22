@@ -92,7 +92,7 @@ inp.addEventListener("keydown", async e => {
     await type(out, t, 16);
   } else if (job){
     out.className = "ok";
-    await type(out, "ARTIFACT LOGGED.\nREF " + job.ref + " // " + ref() + " // CUSTODY ACCEPTED" + (job.dos ? "\nRELEASED FROM ESCROW: " + job.dos + " DOS" : "") + (job.tip ? "\n\nCLIENT NOTE: " + job.tip : ""), 22);
+    await type(out, "ARTIFACT LOGGED.\nREF " + job.ref + " // " + ref() + " // CUSTODY ACCEPTED" + (job.dos ? "\nRELEASED FROM ESCROW: " + job.dos + " DOS" : "") + (job.tip ? "\n\nCLIENT NOTE: " + job.tip : "") + (job.gives ? "\n\nRECOVERED: " + job.gives : ""), 22);
   } else {
     out.className = "bad";
     await type(out, WRONG[Math.floor(Math.random() * WRONG.length)], 55);

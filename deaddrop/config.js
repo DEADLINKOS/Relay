@@ -8,6 +8,7 @@
 //   board: "jcode" (police styling) or "taskat"
 //   seize: Relay key of a site this job seizes (in the submitting player's browser; push config.js to seize it for everyone)
 //   tip: a line from the client shown after payment
+//   gives: text handed over after logging (keys, fake keys)
 //   expires: TODO at finalization, minutes on the game clock before the job reports EXPIRED (not active yet)
 const JOBS = {
   // test answer: "test-drop"
@@ -23,6 +24,7 @@ const JOBS = {
 
   // ---- TASKAT ----
   "d00c30c41ecbb2c27e93f1e8f1232df8f55a72630ee4edac885d727f04e26b53": { ref: "JID-791", dos: 12, board: "taskat" },  // 24DOS
+  "56872271d8df7d4f34475890bf1602fd1f46d7931c29ef90c5ac1c670452df6a": { ref: "JID-440", dos: 0, board: "taskat", gives: "Key: 5 - tR011" },  // TIPJAR (fake key)
   "17df374b296fed0a524ae8cc3765280acd2e168c9bce0e7403064998ffc6d640": { ref: "JID-900", dos: 30, board: "taskat" /*, expires: 30 */ }, // 4434
 };
 
