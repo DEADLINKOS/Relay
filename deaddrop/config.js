@@ -9,6 +9,7 @@
 //   seize: Relay key of a site this job seizes (in the submitting player's browser; push config.js to seize it for everyone)
 //   tip: a line from the client shown after payment
 //   gives: text handed over after logging (keys, fake keys)
+//   claimed: player ID that already finished it, e.g. claimed: "R2-M4". The job then pays nothing and says who claimed it.
 //   expires: TODO at finalization, minutes on the game clock before the job reports EXPIRED (not active yet)
 const JOBS = {
   // test answer: "test-drop"

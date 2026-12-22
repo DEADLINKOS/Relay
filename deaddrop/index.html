@@ -84,7 +84,10 @@ inp.addEventListener("keydown", async e => {
   let job = (typeof JOBS !== "undefined") && JOBS[h];
   if (!job && typeof SEIZED_JOB !== "undefined" && h === await sha("SEIZED" + await seizedCount())) job = SEIZED_JOB;
   if (typeof job === "string") job = { ref: job };
-  if (job && job.board === "jcode"){
+  if (job && job.claimed){
+    out.className = job.board === "jcode" ? "leo" : "bad";
+    await type(out, (job.board === "jcode" ? "JCODE // " : "") + "REF " + job.ref + " // JOB CLOSED\nALREADY CLAIMED BY " + job.claimed + ".\nNO COMPENSATION ISSUED.", 22);
+  } else if (job && job.board === "jcode"){
     out.className = "leo"; document.body.classList.remove("leo"); void document.body.offsetWidth; document.body.classList.add("leo");
     siren();
     let t = "JCODE // INTAKE CONFIRMED\nREF " + job.ref + "-" + ref() + " // EVIDENCE ENTERED INTO CUSTODY\nCOMPENSATION AUTHORIZED: " + (job.dos || 0) + " DOS\nTHANK YOU FOR YOUR COOPERATION.";
