@@ -51,8 +51,7 @@ const TARGETS = {
 };
 
 // Black Index: hash of the full key (all fragments in order).
-// test key: "black index test"
-const INDEX_HASH = "e574730a26a1dc01a29001998a3c21af6268d4899ce21a36e0695e2a4bff3cba";
+const INDEX_HASH = "0a4a811dc340264c98da08e8c17183f389cc22dbc9b7c208b12e3bb7a62a0a8c";
 
 // Where the Index key sends them. Leave "" to stay on the red screen.
 const INDEX_DESTINATION = "";
