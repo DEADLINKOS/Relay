@@ -7,6 +7,7 @@
 // Jobs: hash of the answer -> what it pays.
 //   board: "jcode" (police styling) or "taskat"
 //   seize: Relay key of a site this job seizes (in the submitting player's browser; push config.js to seize it for everyone)
+//   tip: a line from the client shown after payment
 //   expires: TODO at finalization, minutes on the game clock before the job reports EXPIRED (not active yet)
 const JOBS = {
   // test answer: "test-drop"
@@ -17,8 +18,8 @@ const JOBS = {
   "d82954a6dc3b9019baee1d246e4048ff425ad26168867116dca4b026817b4be3": { ref: "JC-02", dos: 20, board: "jcode", seize: "hot-burners",    site: "HOT BURNERS" },    // P385
   "44d0bdabf3c583de0cdfbb53f99a474e6798365f2fb9ac0606010e05d425fad2": { ref: "JC-03", dos: 8,  board: "jcode" },   // HS-N
   "800bb7c7437bfc51bacf3a7f30b0ae7af0d4e2b08e0868f0b7d1788344e0d3fd": { ref: "JC-04", dos: 12, board: "jcode" },   // MICHELLE
-  "0400e940efce48711ac5a2275745a73f2dd655eb0b98e3ce9388bba2561bb592": { ref: "JC-05", dos: 15, board: "jcode", seize: "the-butcher", site: "THE BUTCHER" }, // CHINA
-  "43c031f5fb02578ee0001321a0f3f801e82a8ec1fa29b83200c18352f84f7d3e": { ref: "JID-533", dos: 12, board: "taskat" },  // 5310 KHZ (SHORTWAVE police band)
+  "0400e940efce48711ac5a2275745a73f2dd655eb0b98e3ce9388bba2561bb592": { ref: "JC-05", dos: 10, board: "jcode", seize: "the-butcher", site: "THE BUTCHER" }, // CHINA
+  "43c031f5fb02578ee0001321a0f3f801e82a8ec1fa29b83200c18352f84f7d3e": { ref: "JID-725", dos: 15, board: "taskat", tip: "i'm hearing sum weird shit come out of the radio ab a key" },  // 5310 KHZ (SHORTWAVE police band)
 
   // ---- TASKAT ----
   "d00c30c41ecbb2c27e93f1e8f1232df8f55a72630ee4edac885d727f04e26b53": { ref: "JID-791", dos: 12, board: "taskat" },  // 24DOS
