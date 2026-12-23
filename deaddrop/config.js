@@ -65,9 +65,9 @@ const INDEX_DESTINATION = "";
 
 // Replies to wrong submissions, picked at random.
 const WRONG = [
-  "that isn't yours.",
-  "try again. we're patient.",
-  "you're guessing. we can tell.",
-  "no.",
-  "that was already taken from someone else.",
+  "SUBMISSION REJECTED. ARTIFACT DOES NOT MATCH ANY OPEN REFERENCE.",
+  "SUBMISSION REJECTED. NO RECORD FOUND. THIS ATTEMPT HAS BEEN LOGGED.",
+  "VERIFICATION FAILED. CHECKSUM MISMATCH. RESUBMIT WITH CORRECTED ARTIFACT.",
+  "SUBMISSION DECLINED. REFERENCE UNKNOWN OR WITHDRAWN.",
+  "VERIFICATION FAILED. REPEATED INVALID SUBMISSIONS MAY BE FLAGGED FOR REVIEW.",
 ];

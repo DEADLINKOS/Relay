@@ -98,7 +98,7 @@ inp.addEventListener("keydown", async e => {
     await type(out, "ARTIFACT LOGGED.\nREF " + job.ref + " // " + ref() + " // CUSTODY ACCEPTED" + (job.dos ? "\nRELEASED FROM ESCROW: " + job.dos + " DOS" : "") + (job.tip ? "\n\nCLIENT NOTE: " + job.tip : "") + (job.gives ? "\n\nRECOVERED: " + job.gives : ""), 22);
   } else {
     out.className = "bad";
-    await type(out, WRONG[Math.floor(Math.random() * WRONG.length)], 55);
+    await type(out, WRONG[Math.floor(Math.random() * WRONG.length)], 22);
   }
   inp.value = ""; inp.disabled = false; inp.focus(); busy = false;
 });
