@@ -7,7 +7,7 @@ html,body{margin:0;height:100%;background:#050505;color:#8fa08f;font:13px "Couri
 #rec{color:#c33}#rec:before{content:"\25CF ";animation:b 1.2s steps(1) infinite}@keyframes b{50%{opacity:0}}
 #view{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vw,82vh);height:min(86vw,82vh)}
 #cam,#grain{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
-#grain{mix-blend-mode:screen;opacity:.16;pointer-events:none}
+#grain{mix-blend-mode:screen;opacity:.08;pointer-events:none}
 #ring{position:absolute;inset:-14px;border-radius:50%;box-shadow:0 0 0 14px #0b0b0b,0 0 0 16px #1d1d1d,inset 0 0 70px 30px #000;pointer-events:none}
 #bot{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:2px;color:#4a574a;z-index:3}
 #bot button{background:none;border:1px solid #3a463a;color:#8fa08f;font:11px "Courier New",monospace;letter-spacing:2px;padding:5px 12px;cursor:pointer;margin:0 6px}
@@ -133,7 +133,7 @@ let walker = null;
 function walkerTick(){
   if (scene !== "empty" || walker) return;
   if (typeof FEED !== "undefined" && FEED[room] && FEED[room] !== "auto") return;
-  walker = { t0: performance.now(), dir: Math.random() < .5 ? 1 : -1, dur: 4200 + Math.random() * 2600, h: 300 + Math.random() * 90, fast: Math.random() < .2 };
+  walker = { t0: performance.now(), dir: Math.random() < .5 ? 1 : -1, dur: 9000 + Math.random() * 5000, h: 1.62 + Math.random() * .26, z: .55 + Math.random() * .8, coat: Math.random() < .4, fast: Math.random() < .2 };
 }
 function drawWalker(){
   if (!walker) return;
@@ -165,7 +165,231 @@ function draw(){
   }
 }
 
-// ---------- fisheye ----------
+// ---------- 3D hallway (raycast through a fisheye lens) ----------
+// Camera = the peephole, eye height. x runs along the hall (left = negative), y up, z away from our door.
+const TMAX = 100 * Math.PI / 180;                       // half field of view
+const HW = 1.8, FLOOR = -1.6, CEIL = 0.85, XL = -21, XR = 3.3;
+const LIGHTS = [1.6, -2.6, -6.8, -11, -15.2, -19.4].map((x, i) => ({ x, y: CEIL - .06, z: HW / 2, I: i === 3 ? 0 : (i === 5 ? .35 : 1), flick: i === 0 }));
+const DOORS = [-1.25, -5.4, -9.6, -13.8, -18].map((x, i) => ({ x, n: [6, 8, 10, 12, 14][i] }));
+const OURS = [-4.2, -8.4, -12.6, -16.8].map(x => ({ x }));
+function nz(x, y){ const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function smooth(x, y){ const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const a = nz(xi, yi), b = nz(xi + 1, yi), c = nz(xi, yi + 1), d = nz(xi + 1, yi + 1), u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function lightAt(px, py, pz, nx, ny, nz_, only){
+  let e = 0;
+  for (let k = 0; k < LIGHTS.length; k++){ const L = LIGHTS[k]; if (only === 1 && !L.flick) continue; if (only === 0 && L.flick) continue;
+    const dx = L.x - px, dy = L.y - py, dz = L.z - pz, d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2);
+    const cs = nx === undefined ? 1 : Math.max(0, (dx * nx + dy * ny + dz * nz_) / d);
+    e += L.I * cs * 5.5 / (d2 + .35) * (0.35 + 0.65 * Math.max(0, -dy / d)); }   // fixtures throw light downward
+  return e;
+}
+function proj(x, y, z){ const l = Math.hypot(x, y, z), th = Math.acos(z / l), ps = Math.atan2(y, x), r = th / TMAX; return [C + r * C * Math.cos(ps), C - r * C * Math.sin(ps)]; }
+let BG0 = null, BG1 = null, EMI = null, VIG = null;
+function buildHall(){
+  BG0 = new Float32Array(S * S * 3); BG1 = new Float32Array(S * S * 3); EMI = new Float32Array(S * S * 2); VIG = new Float32Array(S * S);
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++){
+    const i = py * S + px, nx = (px - C) / C, ny = (C - py) / C, r = Math.hypot(nx, ny);
+    VIG[i] = r > 1 ? -1 : Math.max(0, 1 - r * r * .55) * (1 - Math.pow(r, 8) * .6);
+    if (r > 1) continue;
+    const th = r * TMAX, ps = Math.atan2(ny, nx), dx = Math.sin(th) * Math.cos(ps), dy = Math.sin(th) * Math.sin(ps), dz = Math.cos(th);
+    let t = Infinity, s = 0, n = [0, 0, 0];
+    const tz = HW / dz; if (tz > 0 && tz < t){ t = tz; s = 1; n = [0, 0, -1]; }                 // far wall
+    if (dy < 0){ const tf = FLOOR / dy; if (tf < t){ t = tf; s = 2; n = [0, 1, 0]; } }          // floor
+    if (dy > 0){ const tc = CEIL / dy; if (tc < t){ t = tc; s = 3; n = [0, -1, 0]; } }           // ceiling
+    if (dx < 0){ const tl = XL / dx; if (tl < t){ t = tl; s = 4; n = [1, 0, 0]; } }              // far left end
+    if (dx > 0){ const tr = XR / dx; if (tr < t){ t = tr; s = 5; n = [-1, 0, 0]; } }             // near right end
+    if (dz < 0){ const to = -.03 / dz; if (to < t){ t = to; s = 6; n = [0, 0, 1]; } }            // our side of the hall
+    const hx = dx * t, hy = dy * t, hz = dz * t;
+    let a = [.60, .57, .49], emi = 0, emiF = 0;
+    const grit = .85 + smooth(hx * 3, hy * 3) * .15 + nz(hx * 40, hy * 40 + hz * 40) * .05;
+    if (s === 1 || s === 4 || s === 5 || s === 6){
+      if (hy < FLOOR + .12) a = [.22, .2, .17];                                                 // baseboard
+      else if (Math.abs(hy - (FLOOR + .95)) < .025) a = [.42, .4, .34];                          // chair rail
+      else if (hy < FLOOR + .95) a = [.46, .44, .38];                                           // lower wall, darker paint
+      a = a.map(c => c * grit);
+      if (s === 1 || s === 6) for (const D of (s === 1 ? DOORS : OURS)){
+        const lx = hx - D.x;
+        if (Math.abs(lx) < .52 && hy < FLOOR + 2.12){
+          if (Math.abs(lx) > .45 || hy > FLOOR + 2.05) a = [.5, .47, .4];                       // frame
+          else { a = [.24, .17, .12].map(c => c * (.9 + smooth(hx * 2, hy * 18) * .2)); if (Math.abs(lx - .36) < .03 && Math.abs(hy - (FLOOR + 1.0)) < .03) a = [.7, .62, .4];
+            if (Math.abs(lx) < .07 && Math.abs(hy - (FLOOR + 1.62)) < .05) a = [.62, .55, .38]; }   // knob, number plate
+        }
+      }
+      if (s === 5 && Math.abs(hz - HW / 2) < .5 && hy < FLOOR + 2.1) a = (Math.abs(hz - HW / 2) > .44 || hy > FLOOR + 2.03) ? [.5, .47, .4] : [.2, .2, .2];  // stair door
+      if (s === 5 && Math.abs(hz - HW / 2) < .17 && Math.abs(hy - (FLOOR + 2.24)) < .06){ emi = .9; a = [1, .25, .2]; }                                 // EXIT sign
+      if (s === 4 && Math.abs(hz - HW / 2) < .45 && hy > FLOOR + .9 && hy < FLOOR + 2.0) a = [.08, .1, .12];                                           // dark far window
+    } else if (s === 2){
+      const runner = Math.abs(hz - HW / 2) < .55;
+      a = runner ? [.34, .2, .17] : [.3, .27, .22];
+      a = a.map(c => c * (.8 + smooth(hx * 6, hz * 6) * .3) * (runner && Math.abs(Math.abs(hz - HW / 2) - .5) < .03 ? 1.5 : 1));
+      a = a.map(c => c * (.75 + smooth(hx * .7 + 3, hz * .9) * .4));                            // stains, wear
+    } else if (s === 3){
+      a = [.55, .54, .5].map(c => c * grit);
+      for (const L of LIGHTS) if (Math.abs(hx - L.x) < .32 && Math.abs(hz - L.z) < .16){ if (L.flick) emiF = 1.6; else emi = 1.6 * L.I; a = [1, .95, .82]; }
+    }
+    const e0 = lightAt(hx, hy, hz, n[0], n[1], n[2], 0) + .035 + (s === 3 ? .15 * lightAt(hx, hy - .3, hz, undefined, 0, 0, 0) : 0);
+    const e1 = lightAt(hx, hy, hz, n[0], n[1], n[2], 1) + (s === 3 ? .15 * lightAt(hx, hy - .3, hz, undefined, 0, 0, 1) : 0);
+    for (let c = 0; c < 3; c++){ BG0[i * 3 + c] = a[c] * e0 + a[c] * emi; BG1[i * 3 + c] = a[c] * e1 + a[c] * emiF; }
+  }
+}
+function tone(v){ return 255 * (1 - Math.exp(-v * 2.1)); }
+function renderHall(f){
+  const o = out.createImageData(S, S), d = o.data;
+  for (let i = 0; i < S * S; i++){
+    const vg = VIG[i]; if (vg < 0){ d[i * 4 + 3] = 255; continue; }
+    const r = tone(BG0[i * 3] + f * BG1[i * 3]), gg = tone(BG0[i * 3 + 1] + f * BG1[i * 3 + 1]), b = tone(BG0[i * 3 + 2] + f * BG1[i * 3 + 2]), l = r * .3 + gg * .59 + b * .11;
+    d[i * 4] = (l * .55 + r * .45) * vg; d[i * 4 + 1] = (l * .6 + gg * .4) * vg; d[i * 4 + 2] = (l * .6 + b * .4) * vg * .92; d[i * 4 + 3] = 255;
+  }
+  out.putImageData(o, 0, 0);
+}
+
+// ---------- figures ----------
+// Drawn in meters on a billboard standing at (x, z), seen through the same lens. Faces are never shown:
+// they're turned away, in shadow, or covered.
+const fig = document.createElement("canvas"); fig.width = fig.height = S; let q = fig.getContext("2d");
+const lay = document.createElement("canvas"); lay.width = lay.height = S; const lq = lay.getContext("2d");
+function lum(x, z, f){ return Math.min(2.2, (lightAt(x, -.4, z, undefined, 0, 0, 0) + f * lightAt(x, -.4, z, undefined, 0, 0, 1)) * 1.1 + .15); }
+function shadeC(base, k){ return `rgb(${base.map(c => Math.round(Math.min(255, c * k))).join(",")})`; }
+function place(x, z, H, fn, f, extra = {}){
+  const [fx, fy] = proj(x, FLOOR, z), [hx, hy] = proj(x, FLOOR + H, z), [wx] = proj(x + .5, FLOOR + H * .6, z), [cx] = proj(x, FLOOR + H * .6, z);
+  const sy = Math.hypot(hx - fx, hy - fy) / H, sx = Math.abs(wx - cx) / .5, k = lum(x, z, f);
+  const ga = q.globalAlpha; q.globalAlpha = 1;
+  q.save(); q.translate(fx, fy); q.rotate(Math.atan2(hx - fx, -(hy - fy))); q.scale(sx, -sy);
+  q.fillStyle = "rgba(0,0,0,.45)"; q.beginPath(); q.ellipse(0, 0, .42, .05, 0, 0, 7); q.fill();    // contact shadow
+  q.restore();
+  // the body goes on its own layer so it can be shaded as round, then softened onto the frame
+  const keep = q; q = lq; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, S, S);
+  q.save(); q.translate(fx, fy); q.rotate(Math.atan2(hx - fx, -(hy - fy))); q.scale(sx, -sy);
+  fn(k, H, extra);
+  q.globalCompositeOperation = "source-atop";
+  const w = .34 * H / 1.78, cyl = q.createLinearGradient(-w, 0, w, 0);
+  cyl.addColorStop(0, "rgba(0,0,0,.55)"); cyl.addColorStop(.3, "rgba(0,0,0,.05)"); cyl.addColorStop(.6, "rgba(0,0,0,0)"); cyl.addColorStop(1, "rgba(0,0,0,.6)");
+  q.fillStyle = cyl; q.fillRect(-1, -.2, 2, H + .6);
+  const dn = q.createLinearGradient(0, 0, 0, H); dn.addColorStop(0, "rgba(0,0,0,.45)"); dn.addColorStop(.6, "rgba(0,0,0,.1)"); dn.addColorStop(1, "rgba(0,0,0,0)");
+  q.fillStyle = dn; q.fillRect(-1, -.2, 2, H + .6);
+  q.restore(); q = keep;
+  q.save(); q.globalAlpha = ga; q.filter = `blur(${Math.max(1, Math.min(2.6, sy / 120))}px)`; q.drawImage(lay, 0, 0); q.restore();
+}
+function rr(x, y, w, h, r){ q.beginPath(); q.roundRect ? q.roundRect(x, y, w, h, r) : q.rect(x, y, w, h); q.fill(); }
+function lit(k, top, bot, y0, y1){ const gr = q.createLinearGradient(0, y1, 0, y0); gr.addColorStop(0, shadeC(top, k)); gr.addColorStop(1, shadeC(bot, k)); return gr; }
+// body: o = { back, side, step (0..1 gait), wide, coat, cap, tophat, bag, vest, carry }
+function body(k, H, o){
+  const s = H / 1.78, W = o.wide ? 1.2 : 1;
+  const cloth = o.vest ? [44, 50, 60] : o.coat ? [32, 31, 29] : [40, 39, 36], pants = [30, 29, 28];
+  const st = o.step === undefined ? 0 : Math.sin(o.step * Math.PI * 2) * .38;
+  const path = pts => { q.beginPath(); q.moveTo(pts[0][0] * s, pts[0][1] * s); for (let i = 1; i < pts.length; i++) q.lineTo(pts[i][0] * s, pts[i][1] * s); q.closePath(); q.fill(); };
+  const curve = pts => { q.beginPath(); q.moveTo(pts[0][0] * s, pts[0][1] * s); for (let i = 1; i < pts.length - 1; i++){ const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; q.quadraticCurveTo(pts[i][0] * s, pts[i][1] * s, mx * s, my * s); } q.closePath(); q.fill(); };
+  const legF = (m) => { const x = v => v * m * W; curve([[x(.015), .9], [x(.17), .9], [x(.15), .62], [x(.135), .45], [x(.12), .12], [x(.14), .04], [x(.16), 0], [x(.035), 0], [x(.05), .1], [x(.035), .45], [x(.02), .65]]); };
+  const legS = (a) => { q.save(); q.translate(0, .9 * s); q.rotate(a); q.translate(0, -.9 * s);
+    curve([[-.075, .92], [.08, .92], [.065, .5], [.05, .1], [.13, .02], [.12, 0], [-.06, 0], [-.05, .1], [-.06, .5]]); q.restore(); };
+  // legs
+  q.fillStyle = lit(k, pants.map(c => c * 1.3), pants.map(c => c * .6), 0, .9 * s);
+  if (o.side){ legS(st); q.fillStyle = lit(k, pants, pants.map(c => c * .5), 0, .9 * s); legS(-st); }
+  else { legF(-1); legF(1); }
+  if (o.carry && o.back){ q.fillStyle = lit(k, [92, 78, 58], [56, 47, 34], 1.02 * s, 1.34 * s); path([[-.3, 1.02], [.3, 1.02], [.3, 1.34], [-.3, 1.34]]); }
+  // torso (front/back) or profile
+  q.fillStyle = lit(k, cloth.map(c => c * 1.6), cloth.map(c => c * .8), o.coat ? .3 * s : .85 * s, 1.5 * s);
+  if (o.side) curve([[-.11, o.coat ? .32 : .86], [.1, o.coat ? .32 : .86], [.12, 1.05], [.14, 1.3], [.1, 1.45], [.03, 1.5], [-.06, 1.49], [-.12, 1.4], [-.12, 1.1]]);
+  else { const w = v => v * W, hem = o.coat ? .3 : .85, hw = o.coat ? .26 : .18;
+    curve([[-w(hw), hem], [w(hw), hem], [w(.17), 1.0], [w(.19), 1.28], [w(.225), 1.42], [w(.16), 1.49], [.06, 1.51], [-.06, 1.51], [-w(.16), 1.49], [-w(.225), 1.42], [-w(.19), 1.28], [-w(.17), 1.0]]); }
+  if (o.vest){ q.fillStyle = shadeC([150, 156, 140], k * .7); q.save(); q.scale(1, -1); q.textAlign = "center"; q.font = `bold ${.07 * s}px Arial`; q.fillText(o.back ? "POLICE" : "", 0, -1.3 * s); q.restore(); }
+  // arms
+  q.fillStyle = lit(k, cloth.map(c => c * 1.45), cloth.map(c => c * .7), .75 * s, 1.45 * s);
+  if (o.carry && o.back){
+    for (const m of [-1, 1]){ const x = v => v * m; curve([[x(.17), 1.44], [x(.245), 1.4], [x(.27), 1.2], [x(.25), 1.12], [x(.2), 1.14], [x(.19), 1.3]]); }
+  } else if (o.carry){
+    q.fillStyle = lit(k, [92, 78, 58], [56, 47, 34], 1.02 * s, 1.34 * s); path([[-.27, 1.02], [.27, 1.02], [.27, 1.34], [-.27, 1.34]]);       // box held in front, edges show past him
+  } else if (o.side){
+    q.save(); q.translate(0, 1.42 * s); q.rotate(-st * .9); q.translate(0, -1.42 * s); curve([[-.05, 1.45], [.05, 1.45], [.045, 1.1], [.04, .82], [-.03, .78], [-.045, 1.1]]); q.restore();
+  } else for (const m of [-1, 1]){ const x = v => v * m * W; curve([[x(.17), 1.44], [x(.245), 1.4], [x(.26), 1.12], [x(.245), .84], [x(.2), .76], [x(.19), .84], [x(.19), 1.12]]); }
+  // neck
+  q.fillStyle = shadeC([30, 27, 25], k); path([[-.05, 1.48], [.05, 1.48], [.045, 1.56], [-.045, 1.56]]);
+  const hy = 1.64;
+  if (o.bag){                                                                       // sack over the head, cinched at the neck
+    q.fillStyle = lit(k, [118, 108, 88], [62, 55, 42], (hy - .13) * s, (hy + .16) * s);
+    curve([[-.05, 1.52], [-.11, 1.56], [-.13, 1.66], [-.11, 1.77], [-.04, 1.81], [.05, 1.8], [.12, 1.73], [.125, 1.62], [.1, 1.55], [.05, 1.52]]);
+    q.fillStyle = "rgba(0,0,0,.28)"; curve([[-.07, 1.58], [-.02, 1.7], [-.06, 1.76], [-.09, 1.68]]); curve([[.04, 1.6], [.09, 1.7], [.06, 1.75], [.03, 1.68]]);
+    q.fillStyle = shadeC([36, 30, 22], k); path([[-.065, 1.535], [.065, 1.535], [.06, 1.555], [-.06, 1.555]]);    // cord
+    return;
+  }
+  // head: hair from behind, or a face in shadow lit only along the crown
+  q.fillStyle = lit(k, o.back ? [44, 40, 36] : [58, 50, 45], o.back ? [16, 14, 13] : [12, 11, 10], (hy - .11) * s, (hy + .12) * s);
+  curve([[-.07, 1.55], [-.088, 1.63], [-.08, 1.72], [-.04, 1.76], [.03, 1.76], [.08, 1.72], [.088, 1.63], [.07, 1.55], [.0, 1.53]]);
+  if (o.cap){ q.fillStyle = shadeC([24, 24, 28], k * 1.1); curve([[-.09, 1.66], [-.085, 1.73], [-.03, 1.77], [.04, 1.77], [.09, 1.72], [.09, 1.66]]); if (!o.back) path([[-.1, 1.66], [.1, 1.66], [.09, 1.645], [-.09, 1.645]]); }
+  if (o.tophat){ q.fillStyle = shadeC([20, 19, 18], k * 1.1); path([[-.075, 1.73], [.075, 1.73], [.07, 1.98], [-.07, 1.98]]); path([[-.15, 1.72], [.15, 1.72], [.14, 1.745], [-.14, 1.745]]); }
+}
+function doll3(k, H){
+  const s = H / .5;
+  q.fillStyle = lit(k, [120, 112, 116], [60, 56, 58], 0, .26 * s);                     // dress, sitting, legs out
+  q.beginPath(); q.moveTo(-.15 * s, 0); q.lineTo(.15 * s, 0); q.lineTo(.08 * s, .27 * s); q.lineTo(-.08 * s, .27 * s); q.closePath(); q.fill();
+  q.fillStyle = shadeC([180, 172, 160], k); rr(-.12 * s, -.005 * s, .07 * s, .04 * s, .015 * s); rr(.05 * s, -.005 * s, .07 * s, .04 * s, .015 * s);     // shoes
+  q.fillStyle = lit(k, [215, 205, 190], [150, 140, 128], .27 * s, .42 * s); q.beginPath(); q.ellipse(0, .36 * s, .065 * s, .075 * s, 0, 0, 7); q.fill();    // porcelain face
+  q.fillStyle = shadeC([40, 30, 24], k); q.beginPath(); q.ellipse(0, .4 * s, .075 * s, .05 * s, 0, 0, Math.PI); q.fill(); rr(-.08 * s, .27 * s, .025 * s, .13 * s, .01 * s); rr(.055 * s, .27 * s, .025 * s, .13 * s, .01 * s);   // hair
+  q.fillStyle = "rgba(10,8,8,.9)"; q.beginPath(); q.ellipse(-.024 * s, .365 * s, .011 * s, .014 * s, 0, 0, 7); q.ellipse(.024 * s, .365 * s, .011 * s, .014 * s, 0, 0, 7); q.fill();    // flat dark eyes
+}
+// a cardboard box on the floor right outside the door, label up top
+function box3(f, bomb){
+  const x0 = -.2, x1 = .25, z0 = .32, z1 = .7, y0 = FLOOR, y1 = FLOOR + .32, k = lum(.05, .5, f) * 1.1;
+  const P = (x, y, z) => proj(x, y, z), quad = (pts, fill) => { q.beginPath(); q.moveTo(...pts[0]); for (const p of pts.slice(1)) q.lineTo(...p); q.closePath(); q.fillStyle = fill; q.fill(); };
+  q.fillStyle = "rgba(0,0,0,.5)"; q.beginPath(); const [sx, sy] = P(.03, FLOOR, .52); q.ellipse(sx, sy + 8, 120, 26, 0, 0, 7); q.fill();
+  quad([P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0)], shadeC([110, 90, 64], k * .7));        // front
+  quad([P(x1, y0, z0), P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0)], shadeC([90, 74, 52], k * .55));        // side
+  quad([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], shadeC([140, 116, 84], k));            // top
+    // label on the top face, following its perspective
+  if (!bomb){
+  const a = P(-.18, y1, .6), b = P(.2, y1, .6), c = P(-.18, y1, .36);
+  q.save(); q.setTransform(b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1], a[0], a[1]);
+  q.fillStyle = shadeC([235, 230, 215], Math.min(1, k * 1.1)); q.fillRect(0, 0, 1, 1);
+  q.fillStyle = "#151515"; q.save(); q.scale(1, 1.9); q.font = "bold .1px Arial"; q.fillText("FROM:", .05, .13); q.font = "bold .2px 'Courier New'"; q.fillText(bomb ? "" : "drop0ff", .05, .34); q.restore();
+  q.restore(); }
+  if (bomb){
+    q.strokeStyle = "#5a1414"; q.lineWidth = 2; const w0 = P(.1, y1, .45), w1 = P(.2, y1 + .06, .55), w2 = P(.22, y1, .62);
+    q.beginPath(); q.moveTo(...w0); q.quadraticCurveTo(...w1, ...w2); q.stroke();
+    if (Math.floor(performance.now() / 500) % 2){ const l = P(.19, y1 + .01, .48); q.fillStyle = "#ff2a20"; q.beginPath(); q.arc(l[0], l[1], 4, 0, 7); q.fill(); q.fillStyle = "rgba(255,40,30,.25)"; q.beginPath(); q.arc(l[0], l[1], 14, 0, 7); q.fill(); }
+  }
+}
+function drawWalker3(f){
+  if (!walker) return false;
+  const p = (performance.now() - walker.t0) / (walker.fast ? walker.dur * .55 : walker.dur);
+  if (p > 1){ walker = null; return false; }
+  const xa = -13, xb = 3.6, x = walker.dir > 0 ? xa + p * (xb - xa) : xb - p * (xb - xa), z = walker.z;
+  for (let m = 2; m >= 0; m--){                                                    // a little motion blur
+    q.globalAlpha = m ? .25 : 1;
+    place(x - walker.dir * m * .06, z, walker.h, body, f, { side: true, coat: walker.coat, step: p * (walker.fast ? 9 : 14) });
+  }
+  q.globalAlpha = 1; return true;
+}
+function figures(f){
+  q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, S, S);
+  switch (scene){
+    case "empty": drawWalker3(f); break;
+    case "package": box3(f, false); break;
+    case "bomb": box3(f, true); break;
+    case "doll": place(-.45, HW - .55, .62, doll3, f); break;
+    case "courier": place(.05, .62, 1.8, body, f, { back: true, cap: true, carry: true }); break;
+    case "landlord": place(0, .68, 1.76, body, f, { wide: true }); break;
+    case "buyer": place(.45, HW - .32, 1.82, body, f, { coat: true }); break;
+    case "kidnappers": place(-.55, .78, 1.8, body, f, { bag: true }); place(-2.1, HW * .66, 1.75, body, f, { bag: true }); break;
+    case "police": place(-.65, .8, 1.82, body, f, { cap: true, vest: true }); place(.75, 1.1, 1.78, body, f, { cap: true, vest: true, back: true }); break;
+    case "dollmaker": place(-1.9, HW * .72, 1.95, body, f, { tophat: true, coat: true }); break;
+  }
+  out.drawImage(fig, 0, 0);
+  if (scene === "police"){                                                          // flashlight in the lens
+    const [lx, ly] = proj(-.4, -.25, .7), fl = out.createRadialGradient(lx, ly, 2, lx, ly, 170);
+    fl.addColorStop(0, "rgba(255,255,245,.95)"); fl.addColorStop(.15, "rgba(255,255,240,.55)"); fl.addColorStop(1, "rgba(255,255,240,0)");
+    out.globalCompositeOperation = "lighter"; out.fillStyle = fl; out.fillRect(0, 0, S, S); out.globalCompositeOperation = "source-over";
+  }
+  // keep everything inside the round lens and darkened at the rim
+  const vg = out.createRadialGradient(C, C, C * .55, C, C, C); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.55)");
+  out.fillStyle = vg; out.fillRect(0, 0, S, S);
+}
+function render3(){
+  const t = performance.now(), f = (Math.random() < .03 ? .25 : 1) * (.92 + Math.sin(t / 130) * .04);
+  renderHall(f); figures(f);
+}
+
+// ---------- fisheye (used for the eye close-up) ----------
 let idx = null;
 function buildMap(){
   idx = new Int32Array(S * S);
@@ -177,6 +401,7 @@ function buildMap(){
   }
 }
 function render(){
+  if (scene !== "eye"){ render3(); return; }
   draw();
   const a = g.getImageData(0, 0, S, S).data, o = out.createImageData(S, S), d = o.data;
   for (let i = 0; i < S * S; i++){
@@ -195,7 +420,7 @@ let last = 0;
 function loop(t){ if (t - last > 110){ last = t; render(); grain(); clock(); } requestAnimationFrame(loop); }
 function start(){
   $("ask").style.display = "none"; $("rm").textContent = "ROOM " + room;
-  scene = pick(); buildMap(); requestAnimationFrame(loop);
+  scene = pick(); buildMap(); buildHall(); requestAnimationFrame(loop);
   setInterval(() => { scene = pick(); }, 15000);
   (function nextWalk(){ setTimeout(() => { walkerTick(); nextWalk(); }, (typeof WALK_EVERY !== "undefined" ? WALK_EVERY[0] + Math.random() * (WALK_EVERY[1] - WALK_EVERY[0]) : 25 + Math.random() * 45) * 1000); })();
 }
