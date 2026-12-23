@@ -10,13 +10,13 @@
 //   tip: a line from the client shown after payment
 //   gives: text handed over after logging (keys, fake keys)
 //   claimed: player ID that already finished it, e.g. claimed: "R2-M4". The job then pays nothing and says who claimed it.
-//   expires: TODO at finalization, minutes on the game clock before the job reports EXPIRED (not active yet)
+//   givesEnc: reward text encrypted with the answer (ask Claude to make one). Expiry times live in ../clock.js (JOB_EXPIRES).
 const JOBS = {
   // test answer: "test-drop"
   "43bb8e70845d053495b62a30691e1fcde933d648d102376fad42063da6e4785a": { ref: "JC-00", dos: 0, board: "taskat" },
 
   // ---- JCODE Bar ----
-  "9108a669a868b3ad2b0a4e7015563efbf0f8abc087024c334e16a89be3b15c32": { ref: "JC-01", dos: 6,  board: "jcode", seize: "cannabis-world", site: "CANNABIS WORLD" }, // FKRF
+  "9108a669a868b3ad2b0a4e7015563efbf0f8abc087024c334e16a89be3b15c32": { ref: "JC-01", dos: 6,  board: "jcode", seize: "cannabis-world", site: "CANNABIS WORLD", givesEnc: "klwr28QukbvBU3A1idU=" }, // FKRF (gives key 2, encrypted with the answer)
   "d82954a6dc3b9019baee1d246e4048ff425ad26168867116dca4b026817b4be3": { ref: "JC-02", dos: 20, board: "jcode", seize: "hot-burners",    site: "HOT BURNERS" },    // P385
   "44d0bdabf3c583de0cdfbb53f99a474e6798365f2fb9ac0606010e05d425fad2": { ref: "JC-03", dos: 8,  board: "jcode" },   // HS-N
   "800bb7c7437bfc51bacf3a7f30b0ae7af0d4e2b08e0868f0b7d1788344e0d3fd": { ref: "JC-04", dos: 12, board: "jcode" },   // MICHELLE
@@ -25,8 +25,8 @@ const JOBS = {
 
   // ---- TASKAT ----
   "d00c30c41ecbb2c27e93f1e8f1232df8f55a72630ee4edac885d727f04e26b53": { ref: "JID-791", dos: 12, board: "taskat" },  // 24DOS
-  "56872271d8df7d4f34475890bf1602fd1f46d7931c29ef90c5ac1c670452df6a": { ref: "JID-440", dos: 0, board: "taskat", gives: "Key: 5 - tR011" },  // TIPJAR (fake key)
-  "17df374b296fed0a524ae8cc3765280acd2e168c9bce0e7403064998ffc6d640": { ref: "JID-900", dos: 30, board: "taskat" /*, expires: 30 */ }, // 4434
+  "56872271d8df7d4f34475890bf1602fd1f46d7931c29ef90c5ac1c670452df6a": { ref: "JID-440", dos: 0, board: "taskat", givesEnc: "QExAwk63kOZPzOYxrwI=" },  // TIPJAR (fake key 5, encrypted with the answer)
+  "17df374b296fed0a524ae8cc3765280acd2e168c9bce0e7403064998ffc6d640": { ref: "JID-900", dos: 30, board: "taskat" }, // 4434 (expires at 0:30, set in clock.js)
 };
 
 // Live answer: "SEIZED" + the number of sites currently seized (Relay config + any seized by JCODE jobs). Pays like a job.

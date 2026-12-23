@@ -71,7 +71,7 @@
   <div id="exfil"><div class="lbl"></div><div class="eb"><div></div></div><div class="files"></div></div>
   <div id="stage"></div>
 </div>
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?v=' + Date.now() + '"><\/script><script src="clock.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
 const $ = id => document.getElementById(id);
 const log = $("log"), fill = $("fill"), stage = $("stage");
@@ -81,13 +81,16 @@ function el(tag, cls, text){ const d = document.createElement(tag); if (cls) d.c
 function line(text, cls){ const s = el("span", cls, text + "\n"); log.appendChild(s); }
 
 const name = (new URLSearchParams(location.search).get("go") || "").toLowerCase();
+const GM = typeof gameMin === "function" ? gameMin() : null;
+if (GM != null && typeof DESTINATIONS !== "undefined") clockFates(DESTINATIONS, GM);
+const CH = typeof clockHack === "function" ? clockHack(GM) : null;
 const dest = Object.assign({}, (typeof DESTINATIONS !== "undefined" && DESTINATIONS[name]) || { type: "dead" });
 if (typeof ALL_OPEN !== "undefined" && ALL_OPEN && dest.url && !dest.keepFate) dest.type = "go";
 // seized by a JCODE job submitted at DEADDROP_ in this browser
 try { if (JSON.parse(localStorage.getItem("dl_seized") || "[]").includes(name)){ dest.type = "seized"; dest.site = dest.site || name.replace(/-/g, " ").toUpperCase(); dest.caseNo = dest.caseNo || "Case 26-NX-04" + (10 + Math.floor(Math.random() * 80)) + "  |  JCODE referral"; } } catch(e){}
 const DROPPED = (() => { let l = []; try { l = JSON.parse(localStorage.getItem("dl_dropped") || "[]"); } catch(e){} if (typeof DROPPED_HACKERS !== "undefined") DROPPED_HACKERS.forEach(k => l.push("hacker-" + k)); return l; })();
-dest.hacker = dest.opener || (Math.random() < (typeof EYE_CHANCE !== "undefined" ? EYE_CHANCE : .25) ? "eye" : "x");
-if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.type === "go" && !DROPPED.includes("hacker-" + dest.hacker) && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate && !new URLSearchParams(location.search).has("rr") && (dest.alwaysHack || Math.random() < (typeof HACK_CHANCE !== "undefined" ? HACK_CHANCE : 1))){
+dest.hacker = dest.opener || (Math.random() < (CH ? CH.eye : typeof EYE_CHANCE !== "undefined" ? EYE_CHANCE : .25) ? "eye" : "x");
+if (typeof HACK_WEB !== "undefined" && HACK_WEB && dest.type === "go" && !DROPPED.includes("hacker-" + dest.hacker) && dest.url && typeof PAGES !== "undefined" && dest.url.indexOf(PAGES) === 0 && !dest.keepFate && !new URLSearchParams(location.search).has("rr") && (dest.alwaysHack || Math.random() < (CH ? CH.chance : typeof HACK_CHANCE !== "undefined" ? HACK_CHANCE : 1))){
   dest.type = "hack"; dest.game = ["type", "timing", "memory", "grid"][Math.floor(Math.random() * 4)];
   dest.difficulty = 1 + Math.floor(Math.random() * 3); dest.tries = 2;
 }

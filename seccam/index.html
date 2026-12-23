@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;background:#050505;color:#8fa08f;font:13px "Couri
 <div id="view"><canvas id="cam" width="520" height="520"></canvas><canvas id="grain" width="260" height="260"></canvas><div id="lost">SIGNAL LOST</div><div id="ring"></div></div>
 <div id="bot"><span id="clk"></span><br><button id="rf">[ REFRESH FEED ]</button><button id="chg">[ CHANGE UNIT ]</button></div>
 <div id="ask"><div>PAIR PEEPHOLE UNIT</div><div style="font-size:11px;color:#5c6b5c;margin-top:6px">ENTER ROOM NUMBER</div><input id="rn" maxlength="2" inputmode="numeric"><button id="pair">[ PAIR ]</button></div>
-<script src="feed.js"></script>
+<script>document.write('<script src="feed.js?v=' + Date.now() + '"><\/script><script src="../clock.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
 const $ = id => document.getElementById(id);
 const S = 520, src = document.createElement("canvas"); src.width = src.height = S;
@@ -29,7 +29,16 @@ let room = localStorage.getItem("seccam_room"), scene = "empty", t0 = performanc
 
 // ---------- scene choice ----------
 function hash(s){ let h = 2166136261; for (const c of s){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+function dollScene(){
+  if (typeof DOLL_DROP === "undefined" || !DOLL_DROP || typeof gameMin !== "function") return null;
+  const m = gameMin(); if (m == null || String(DOLL_DROP.room) !== String(room)) return null;
+  const at = DOLL_DROP.at, pk = at + (typeof DOLL_PICKUP_AFTER !== "undefined" ? DOLL_PICKUP_AFTER : 20);
+  if (m >= at && m < at + 3) return "doll";
+  if (m >= pk && m < pk + 4) return "dollmaker";
+  return null;
+}
 function pick(){
+  const ds = dollScene(); if (ds) return ds;
   const f = (typeof FEED !== "undefined" && FEED[room]) || "auto";
   if (f !== "auto") return f;
   return "empty";
@@ -133,6 +142,7 @@ let walker = null;
 function walkerTick(){
   if (scene !== "empty" || walker) return;
   if (typeof FEED !== "undefined" && FEED[room] && FEED[room] !== "auto") return;
+  if (dollScene()) return;
   walker = { t0: performance.now(), dir: Math.random() < .5 ? 1 : -1, dur: 9000 + Math.random() * 5000, h: 1.62 + Math.random() * .26, z: .55 + Math.random() * .8, coat: Math.random() < .4, fast: Math.random() < .2 };
 }
 function drawWalker(){

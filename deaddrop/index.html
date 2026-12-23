@@ -37,6 +37,14 @@
   #scope svg{position:absolute;left:50%;top:50%;width:min(70vh,70vw);height:min(70vh,70vw);transform:translate(-50%,-50%) scale(1.25);transition:transform 3.5s cubic-bezier(.2,.7,.2,1)}
   #scope.lock svg{transform:translate(-50%,-50%) scale(1)}
   #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+  #cd{position:fixed;top:14px;right:18px;font-size:11px;letter-spacing:2px;color:#7a1a1a;display:none}
+  body.dying #cd{display:block}
+  body.dying #wrap{animation:jit .18s steps(2) infinite}
+  @keyframes jit{0%{transform:translateX(-50%)}50%{transform:translateX(calc(-50% + 2px)) skewX(.6deg)}}
+  body.dying.hit #wrap{filter:invert(1) contrast(2);transform:translateX(-49%) skewX(-8deg)}
+  body.dead #wrap{display:none}
+  #gone{position:absolute;left:50%;top:40vh;transform:translateX(-50%);display:none;color:#5a5a5a;letter-spacing:2px;white-space:pre;text-align:center}
+  body.dead #gone{display:block}
 </style>
 </head><body>
 <canvas id="blood"></canvas>
@@ -48,8 +56,11 @@
   <div id="row"><span>&gt;</span><input id="in" autocomplete="off" spellcheck="false" maxlength="120"></div>
   <div id="out"></div>
 </div>
+<div id="cd"></div>
+<div id="gone">NODE 04 DECOMMISSIONED.
+CONNECTION REFUSED.</div>
 <div id="foot">CHAIN-OF-CUSTODY ENFORCED // SUBMISSIONS ARE NON-REVOCABLE // ALL SESSIONS RETAINED</div>
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?v=' + Date.now() + '"><\/script><script src="../clock.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
 const $ = id => document.getElementById(id);
 const inp = $("in"), out = $("out"), prompt = $("prompt");
@@ -79,12 +90,21 @@ inp.addEventListener("keydown", async e => {
   await type(out, "VERIFYING . . .", 60); await sleep(700 + Math.random() * 900);
   const h = await sha(norm(raw));
   if (typeof INDEX_HASH !== "undefined" && h === INDEX_HASH) return theIndex();
-  const tgt = (typeof TARGETS !== "undefined") && TARGETS[h];
+  const M = typeof gameMin === "function" ? gameMin() : null;
+  if (M != null && M >= DEADDROP_DOWN_AT){ shutdown(); return; }
+  const tgt = (typeof TARGETS !== "undefined") && TARGETS[h] && !(M != null && M < TANGO_OPENS_AT) && TARGETS[h];
   if (tgt){ await contract(raw, h, tgt); inp.value = ""; inp.disabled = false; inp.focus(); busy = false; return; }
   let job = (typeof JOBS !== "undefined") && JOBS[h];
   if (!job && typeof SEIZED_JOB !== "undefined" && h === await sha("SEIZED" + await seizedCount())) job = SEIZED_JOB;
   if (typeof job === "string") job = { ref: job };
-  if (job && job.claimed){
+  const expAt = job && M != null && typeof JOB_EXPIRES !== "undefined" ? JOB_EXPIRES[job.ref] : null;
+  if (job && !job.claimed && expAt != null && M >= expAt){
+    out.className = "bad";
+    await type(out, "REF " + job.ref + " // CONTRACT EXPIRED\nNO COMPENSATION ISSUED.", 22);
+  } else if (job && !job.claimed && job.board === "jcode" && M != null && M >= JCODE_OFFLINE_AT){
+    out.className = "leo";
+    await type(out, "JCODE // CONTRACT BOARD OFFLINE\nSUBMISSION NOT ACCEPTED.", 22);
+  } else if (job && job.claimed){
     out.className = job.board === "jcode" ? "leo" : "bad";
     await type(out, (job.board === "jcode" ? "JCODE // " : "") + "REF " + job.ref + " // JOB CLOSED\nALREADY CLAIMED BY " + job.claimed + ".\nNO COMPENSATION ISSUED.", 22);
   } else if (job && job.board === "jcode"){
@@ -92,10 +112,11 @@ inp.addEventListener("keydown", async e => {
     siren();
     let t = "JCODE // INTAKE CONFIRMED\nREF " + job.ref + "-" + ref() + " // EVIDENCE ENTERED INTO CUSTODY\nCOMPENSATION AUTHORIZED: " + (job.dos || 0) + " DOS\nTHANK YOU FOR YOUR COOPERATION.";
     if (job.seize){ seize(job.seize); t += "\n\nENFORCEMENT ACTION: " + (job.site || job.seize.toUpperCase()) + " // DOMAIN SEIZED"; }
+    const g = await gives(job, raw); if (g) t += "\n\nRECOVERED FROM SEIZED ASSETS: " + g;
     await type(out, t, 16);
   } else if (job){
     out.className = "ok";
-    await type(out, "ARTIFACT LOGGED.\nREF " + job.ref + " // " + ref() + " // CUSTODY ACCEPTED" + (job.dos ? "\nRELEASED FROM ESCROW: " + job.dos + " DOS" : "") + (job.tip ? "\n\nCLIENT NOTE: " + job.tip : "") + (job.gives ? "\n\nRECOVERED: " + job.gives : ""), 22);
+    await type(out, "ARTIFACT LOGGED.\nREF " + job.ref + " // " + ref() + " // CUSTODY ACCEPTED" + (job.dos ? "\nRELEASED FROM ESCROW: " + job.dos + " DOS" : "") + (job.tip ? "\n\nCLIENT NOTE: " + job.tip : "") + (await gives(job, raw).then(g => g ? "\n\nRECOVERED: " + g : "")), 22);
   } else {
     out.className = "bad";
     await type(out, WRONG[Math.floor(Math.random() * WRONG.length)], 22);
@@ -138,6 +159,33 @@ async function contract(raw, h, tgt){
   }
 }
 
+// ---------- rewards encrypted with the answer ----------
+async function gives(job, raw){
+  if (job.gives) return job.gives;
+  if (!job.givesEnc) return "";
+  try {
+    const k = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("GIVE:" + norm(raw))));
+    const e = Uint8Array.from(atob(job.givesEnc), c => c.charCodeAt(0));
+    return new TextDecoder().decode(e.map((x, i) => x ^ k[i % k.length]));
+  } catch(e){ return ""; }
+}
+
+// ---------- game clock: 2:00 glitch, 2:10 shutdown ----------
+function shutdown(){ document.body.classList.remove("dying"); document.body.classList.add("dead"); inp.disabled = true; busy = true; }
+function clockTick(){
+  const m = typeof gameMin === "function" ? gameMin() : null;
+  if (m == null) return;
+  if (m >= DEADDROP_DOWN_AT) return shutdown();
+  if (m >= DEADDROP_GLITCH_AT){
+    document.body.classList.add("dying");
+    const left = Math.max(0, (DEADDROP_DOWN_AT - m) * 60), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
+    $("cd").textContent = "NODE DECOMMISSION IN " + String(mm).padStart(2, "0") + ":" + String(ss).padStart(2, "0");
+    if (Math.random() < .12){ document.body.classList.add("hit"); setTimeout(() => document.body.classList.remove("hit"), 60 + Math.random() * 120); }
+    if (Math.random() < .05) $("hdr").textContent = "DEADDROP_ // CUSTODIAL INTAKE NODE 04 // " + ["SYNC LOST", "WIPING", "DECOMMISSION SCHEDULED", "\u2588\u2588\u2588\u2588"][Math.floor(Math.random() * 4)];
+  }
+}
+setInterval(clockTick, 1000); clockTick();
+
 // ---------- seizures (shared with the Relay through this browser's storage) ----------
 function localSeized(){ try { return JSON.parse(localStorage.getItem("dl_seized") || "[]"); } catch(e){ return []; } }
 function seize(key){ const l = localSeized(); if (!l.includes(key)){ l.push(key); try { localStorage.setItem("dl_seized", JSON.stringify(l)); } catch(e){} } }
@@ -145,7 +193,8 @@ async function seizedCount(){
   const set = new Set(localSeized());
   try {
     const src = await (await fetch("../config.js", { cache: "no-store" })).text();
-    const D = new Function(src + "; return DESTINATIONS;")();
+    const [D0, PG] = new Function(src + "; return [DESTINATIONS, typeof PAGES !== 'undefined' ? PAGES : ''];")();
+    const D = typeof clockFates === "function" ? clockFates(D0, gameMin(), PG) : D0;
     for (const k in D) if (D[k].type === "seized") set.add(k);
   } catch(e){}
   return set.size;
