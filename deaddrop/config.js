@@ -21,10 +21,10 @@ const JOBS = {
   "44d0bdabf3c583de0cdfbb53f99a474e6798365f2fb9ac0606010e05d425fad2": { ref: "JC-03", dos: 8,  board: "jcode" },   // HS-N
   "800bb7c7437bfc51bacf3a7f30b0ae7af0d4e2b08e0868f0b7d1788344e0d3fd": { ref: "JC-04", dos: 12, board: "jcode" },   // MICHELLE
   "0400e940efce48711ac5a2275745a73f2dd655eb0b98e3ce9388bba2561bb592": { ref: "JC-05", dos: 10, board: "jcode", seize: "the-butcher", site: "THE BUTCHER" }, // CHINA
-  "43c031f5fb02578ee0001321a0f3f801e82a8ec1fa29b83200c18352f84f7d3e": { ref: "JID-725", dos: 15, board: "taskat", tip: "i'm hearing sum weird shit come out of the radio ab a key" },  // 5310 KHZ (SHORTWAVE police band)
+  "43c031f5fb02578ee0001321a0f3f801e82a8ec1fa29b83200c18352f84f7d3e": { ref: "JID-725", dos: 15, board: "taskat", claimed: "ANOTHER OPERATOR", tip: "i'm hearing sum weird shit come out of the radio ab a key" },  // 5310 KHZ (SHORTWAVE police band)
 
   // ---- TASKAT ----
-  "d00c30c41ecbb2c27e93f1e8f1232df8f55a72630ee4edac885d727f04e26b53": { ref: "JID-791", dos: 12, board: "taskat" },  // 24DOS
+  "d00c30c41ecbb2c27e93f1e8f1232df8f55a72630ee4edac885d727f04e26b53": { ref: "JID-791", dos: 12, board: "taskat", claimed: "ANOTHER OPERATOR" },  // 24DOS
   "56872271d8df7d4f34475890bf1602fd1f46d7931c29ef90c5ac1c670452df6a": { ref: "JID-440", dos: 0, board: "taskat", givesEnc: "QExAwk63kOZPzOYxrwI=" },  // TIPJAR (fake key 5, encrypted with the answer)
   "17df374b296fed0a524ae8cc3765280acd2e168c9bce0e7403064998ffc6d640": { ref: "JID-900", dos: 30, board: "taskat" }, // 4434 (expires at 0:30, set in clock.js)
 };
