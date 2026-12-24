@@ -190,9 +190,10 @@ setInterval(clockTick, 1000); clockTick();
 function localSeized(){ try { return JSON.parse(localStorage.getItem("dl_seized") || "[]"); } catch(e){ return []; } }
 function seize(key){ const l = localSeized(); if (!l.includes(key)){ l.push(key); try { localStorage.setItem("dl_seized", JSON.stringify(l)); } catch(e){} } }
 async function seizedCount(){
-  const set = new Set(localSeized());
+  let set = new Set(localSeized());
   try {
     const src = await (await fetch("../config.js", { cache: "no-store" })).text();
+    if (/const IGNORE_LOCAL_SEIZED = true/.test(src)) set = new Set();
     const [D0, PG] = new Function(src + "; return [DESTINATIONS, typeof PAGES !== 'undefined' ? PAGES : ''];")();
     const D = typeof clockFates === "function" ? clockFates(D0, gameMin(), PG) : D0;
     for (const k in D) if (D[k].type === "seized") set.add(k);

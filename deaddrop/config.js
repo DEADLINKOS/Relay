@@ -20,7 +20,7 @@ const JOBS = {
   "d82954a6dc3b9019baee1d246e4048ff425ad26168867116dca4b026817b4be3": { ref: "JC-02", dos: 20, board: "jcode", seize: "hot-burners",    site: "HOT BURNERS" },    // P385
   "44d0bdabf3c583de0cdfbb53f99a474e6798365f2fb9ac0606010e05d425fad2": { ref: "JC-03", dos: 8,  board: "jcode", claimed: "ANOTHER OPERATOR" },   // HS-N
   "800bb7c7437bfc51bacf3a7f30b0ae7af0d4e2b08e0868f0b7d1788344e0d3fd": { ref: "JC-04", dos: 12, board: "jcode", claimed: "ANOTHER OPERATOR" },   // MICHELLE
-  "0400e940efce48711ac5a2275745a73f2dd655eb0b98e3ce9388bba2561bb592": { ref: "JC-05", dos: 10, board: "jcode", seize: "the-butcher", site: "THE BUTCHER" }, // CHINA
+  "0400e940efce48711ac5a2275745a73f2dd655eb0b98e3ce9388bba2561bb592": { ref: "JC-05", dos: 10, board: "jcode", claimed: "ANOTHER OPERATOR", seize: "the-butcher", site: "THE BUTCHER" }, // CHINA
   "43c031f5fb02578ee0001321a0f3f801e82a8ec1fa29b83200c18352f84f7d3e": { ref: "JID-725", dos: 15, board: "taskat", claimed: "ANOTHER OPERATOR", tip: "i'm hearing sum weird shit come out of the radio ab a key" },  // 5310 KHZ (SHORTWAVE police band)
 
   // ---- TASKAT ----

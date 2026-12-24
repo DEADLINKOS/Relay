@@ -21,6 +21,8 @@ const EYE_CHANCE = 0.25;   // share of hacks that open with the watching eye ins
 const HACKER_X   = "deadpix";   // the red X's. Signs "origin: deadpix" small in the corner when he takes you.
 // Hackers taken out at Tango Down for every player: add "x" (deadpix) and/or "eye" (lidless).
 const DROPPED_HACKERS = [];
+// Ignore seizures that DEADDROP_ stored in players' browsers (JCODE jobs). true = everything un-seized for everyone.
+const IGNORE_LOCAL_SEIZED = true;
 const HACKER_EYE = "lidless";   // the eye. His handle slips out only when you beat him with the timer nearly gone.
 const EYE_CLOSE  = 0.2;         // "nearly gone" = less than this share of the timer left
 
@@ -49,7 +51,7 @@ const DESTINATIONS = {
 
   // ---- GoSearch entries 1-11 ----
   "slay-dragon":    { type: "go", url: PAGES + "slay-dragon" },
-  "cannabis-world": { type: "seized", site: "CANNABIS WORLD", caseNo: "Case 26-NX-0433  |  JCODE referral", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
+  "cannabis-world": { type: "go", site: "CANNABIS WORLD", caseNo: "Case 26-NX-0433  |  JCODE referral", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
   "cotton-road":    { type: "go", url: PAGES + "cotton-road" },                    // now shows as Remedy Now
   "the-fence":      { type: "go", url: PAGES + "the-fence" },
   "passes-n-cards": {
@@ -79,7 +81,7 @@ const DESTINATIONS = {
   "build-a-bomb":    { type: "go", url: PAGES + "build-a-bomb" },
   "doctor-death":    { type: "go", url: PAGES + "doctor-death" },
   "pay-2":           { type: "dead", url: PAGES + "pay-2" },
-  "kill-for-me":     { type: "seized", url: PAGES + "kill-for-me", site: "KILL FOR ME", caseNo: "Case 26-NX-0412  |  Operation LANTERN" },
+  "kill-for-me":     { type: "go", url: PAGES + "kill-for-me", site: "KILL FOR ME", caseNo: "Case 26-NX-0412  |  Operation LANTERN" },
   "the-dollmaker":   { type: "go", url: PAGES + "the-dollmaker" },
   "tango-down":      { type: "go", url: PAGES + "tango-down" },                                             // opened 2026-12-21
   shortwave:         { type: "go", url: PAGES + "shortwave", speed: [1.5, 4] },                               // replaces Faction Trading; slow, like tuning in
@@ -87,6 +89,6 @@ const DESTINATIONS = {
   "the-butcher":     { type: "go", url: PAGES + "the-butcher" },
   chair:             { type: "dead", url: PAGES + "chair" },
   "witch-hunt":      { type: "go", url: PAGES + "witch-hunt", site: "WITCH HUNT", caseNo: "Case 26-NX-0401  |  Operation LANTERN" },
-  "organ-mart":      { type: "seized", url: PAGES + "organ-mart", site: "ORGAN MART", caseNo: "Case 26-NX-0398  |  Operation LANTERN" },
-  myriad:            { type: "seized", url: PAGES + "myriad", site: "MYRIAD", caseNo: "Case 26-NX-0377  |  Operation LANTERN" }
+  "organ-mart":      { type: "go", url: PAGES + "organ-mart", site: "ORGAN MART", caseNo: "Case 26-NX-0398  |  Operation LANTERN" },
+  myriad:            { type: "go", url: PAGES + "myriad", site: "MYRIAD", caseNo: "Case 26-NX-0377  |  Operation LANTERN" }
 };
