@@ -6,7 +6,7 @@
  */
 const GAME_START = "2026-12-24T01:00:08Z";   // started by Arthur 2026-12-23 20:00 ET
 const CLOCK_ADJUST_MIN = 0;
-const DOLL_DROP = { room: "1", at: 69.6 };   // dropped 9:09 PM ET; Dollmaker arrives 9:29 PM
+const DOLL_DROP = { room: "1", at: 69.6, pickup: 95.2 };   // doll 9:09 PM ET; Dollmaker at room 1 9:35 PM (optional pickup = game minute)
 const DOLL_PICKUP_AFTER = 20;
 
 // ---- timeline (game minutes) ----

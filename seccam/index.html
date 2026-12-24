@@ -34,7 +34,7 @@ function hash(s){ let h = 2166136261; for (const c of s){ h ^= c.charCodeAt(0); 
 function dollScene(){
   if (typeof DOLL_DROP === "undefined" || !DOLL_DROP || typeof gameMin !== "function") return null;
   const m = gameMin(); if (m == null || String(DOLL_DROP.room) !== String(room)) return null;
-  const at = DOLL_DROP.at, pk = at + (typeof DOLL_PICKUP_AFTER !== "undefined" ? DOLL_PICKUP_AFTER : 20);
+  const at = DOLL_DROP.at, pk = DOLL_DROP.pickup != null ? DOLL_DROP.pickup : at + (typeof DOLL_PICKUP_AFTER !== "undefined" ? DOLL_PICKUP_AFTER : 20);
   if (m >= at && m < at + 3) return "doll";
   if (m >= pk && m < pk + 4) return "dollmaker";
   return null;
