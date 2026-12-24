@@ -476,7 +476,7 @@ function start(){
   (function nextWalk(){ setTimeout(() => { walkerTick(); nextWalk(); }, (typeof WALK_EVERY !== "undefined" ? WALK_EVERY[0] + Math.random() * (WALK_EVERY[1] - WALK_EVERY[0]) : 25 + Math.random() * 45) * 1000); })();
 }
 const BL = [34,55,58,55,66,121,37,36,35];
-function blip(){ const u = $("pu"); u.textContent = String.fromCharCode(...BL.map(c => c ^ 23)); setTimeout(() => u.textContent = "PEEPHOLE UNIT", 100); }
+function blip(){ const u = $("pu"); u.textContent = String.fromCharCode(...BL.map(c => c ^ 23)); setTimeout(() => u.textContent = "PEEPHOLE UNIT", 500); }
 $("rf").onclick = () => { const L = $("lost"); L.style.display = "flex"; setTimeout(() => { scene = pick(); L.style.display = "none"; blip(); }, 900 + Math.random() * 1200); };
 $("chg").onclick = () => { localStorage.removeItem("seccam_room"); location.reload(); };
 $("pair").onclick = () => { const v = $("rn").value.replace(/\D/g, ""); if (!v) return; room = v; localStorage.setItem("seccam_room", v); start(); };
