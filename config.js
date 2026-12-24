@@ -44,7 +44,7 @@ const DESTINATIONS = {
   taskat:      { type: "go", url: SITE + "taskat",    speed: [1.0, 3.5] },   // shady, unpredictable
 
   // Purchased apps: the Relay asks for a license key (stored as a hash; current key: password)
-  seccam:   { type: "locked", app: "SecCam",   lock: "f8f83beb621049cb90033b16933f171f2b6e8486d3e07bba5222a72f15d1c527", url: "seccam/", speed: [0.6, 1.4], keepFate: true },
+  seccam:   { type: "locked", app: "SecCam",   lock: "ad87c3942385e1bfaff83152b8ff3abbf846a01162bc2bfe96e18c591a67137c", url: "seccam/", speed: [0.6, 1.4], keepFate: true },
   daredash: { type: "locked", app: "DareDash", lock: "66972494abbe90d04ce9af1318253b847b967a60bcee910b33288c40e04bc483", url: SITE + "daredash", speed: [0.4, 1.0], keepFate: true },
 
   // ---- GoSearch entries 1-11 ----
