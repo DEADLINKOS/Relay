@@ -5,7 +5,7 @@
  */
 const FEED = {
   "1": "auto",
-  "2": "auto",
+  "2": "kidnappers",
   "3": "package",
   "4": "auto",
 };
