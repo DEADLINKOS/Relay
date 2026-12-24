@@ -14,10 +14,12 @@ html,body{margin:0;height:100%;background:#050505;color:#8fa08f;font:13px "Couri
 #ask{position:fixed;inset:0;background:#050505;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:5;letter-spacing:2px}
 #ask input{background:#000;border:1px solid #3a463a;color:#cfe0cf;font:22px "Courier New",monospace;text-align:center;width:90px;margin:14px;padding:4px}
 #ask button{background:#1c241c;border:1px solid #3a463a;color:#cfe0cf;font:13px "Courier New",monospace;padding:6px 16px;cursor:pointer}
+#ph{position:fixed;left:16px;bottom:14px;font-size:10px;letter-spacing:2px;color:#a08a3a;border:1px solid #5a4e22;padding:3px 8px;z-index:4;pointer-events:none}
 #lost{position:absolute;inset:0;border-radius:50%;display:none;align-items:center;justify-content:center;color:#c33;letter-spacing:3px;background:#000}
 </style></head><body>
 <div id="top"><span>SECCAM v2.3 // <span id="pu">PEEPHOLE UNIT</span> // <span id="rm"></span></span><span id="rec">LIVE</span></div>
 <div id="view"><canvas id="cam" width="520" height="520"></canvas><canvas id="grain" width="260" height="260"></canvas><div id="lost">SIGNAL LOST</div><div id="ring"></div></div>
+<div id="ph">PLACEHOLDER GRAPHICS</div>
 <div id="bot"><span id="clk"></span><br><button id="rf">[ REFRESH FEED ]</button><button id="chg">[ CHANGE UNIT ]</button></div>
 <div id="ask"><div>PAIR PEEPHOLE UNIT</div><div style="font-size:11px;color:#5c6b5c;margin-top:6px">ENTER ROOM NUMBER</div><input id="rn" maxlength="2" inputmode="numeric"><button id="pair">[ PAIR ]</button></div>
 <script>document.write('<script src="feed.js?v=' + Date.now() + '"><\/script><script src="../clock.js?v=' + Date.now() + '"><\/script>');</script>
