@@ -16,7 +16,7 @@ const ALL_OPEN = false;
 // HACK_WEB = true: any OPEN ("go") GoSearch site has a HACK_CHANCE of throwing an intrusion + random hack first.
 // Win = continue to the page. Closed sites stay closed. Hub apps (GoSearch, DEADDROP_, markets, job apps) are not affected.
 const HACK_WEB = true;
-const HACK_CHANCE = 0.35; // 0 = never, 1 = every time
+const HACK_CHANCE = 0.15; // 0 = never, 1 = every time
 const EYE_CHANCE = 0.25;   // share of hacks that open with the watching eye instead of the red X's
 const HACKER_X   = "deadpix";   // the red X's. Signs "origin: deadpix" small in the corner when he takes you.
 // Hackers taken out at Tango Down for every player: add "x" (deadpix) and/or "eye" (lidless).
