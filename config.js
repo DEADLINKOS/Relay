@@ -81,7 +81,7 @@ const DESTINATIONS = {
   "build-a-bomb":    { type: "go", url: PAGES + "build-a-bomb" },
   "doctor-death":    { type: "go", url: PAGES + "doctor-death" },
   "pay-2":           { type: "dead", url: PAGES + "pay-2" },
-  "kill-for-me":     { type: "go", url: PAGES + "kill-for-me", site: "KILL FOR ME", caseNo: "Case 26-NX-0412  |  Operation LANTERN" },
+  "kill-for-me":     { type: "seized", url: PAGES + "kill-for-me", site: "KILL FOR ME", caseNo: "Case 26-NX-0412  |  Operation LANTERN" },
   "the-dollmaker":   { type: "go", url: PAGES + "the-dollmaker" },
   "tango-down":      { type: "go", url: PAGES + "tango-down" },                                             // opened 2026-12-21
   shortwave:         { type: "go", url: PAGES + "shortwave", speed: [1.5, 4] },                               // replaces Faction Trading; slow, like tuning in
@@ -89,6 +89,6 @@ const DESTINATIONS = {
   "the-butcher":     { type: "go", url: PAGES + "the-butcher" },
   chair:             { type: "dead", url: PAGES + "chair" },
   "witch-hunt":      { type: "go", url: PAGES + "witch-hunt", site: "WITCH HUNT", caseNo: "Case 26-NX-0401  |  Operation LANTERN" },
-  "organ-mart":      { type: "go", url: PAGES + "organ-mart", site: "ORGAN MART", caseNo: "Case 26-NX-0398  |  Operation LANTERN" },
-  myriad:            { type: "go", url: PAGES + "myriad", site: "MYRIAD", caseNo: "Case 26-NX-0377  |  Operation LANTERN" }
+  "organ-mart":      { type: "seized", url: PAGES + "organ-mart", site: "ORGAN MART", caseNo: "Case 26-NX-0398  |  Operation LANTERN" },
+  myriad:            { type: "seized", url: PAGES + "myriad", site: "MYRIAD", caseNo: "Case 26-NX-0377  |  Operation LANTERN" }
 };
