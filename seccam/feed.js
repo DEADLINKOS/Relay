@@ -4,7 +4,7 @@
  *   empty, package (label shows the Courier's handle, drop0ff), doll, courier, landlord, buyer, kidnappers, police, dollmaker, bomb, eye
  */
 const FEED = {
-  "1": "doll",
+  "1": "auto",
   "2": "auto",
   "3": "package",
   "4": "auto",
