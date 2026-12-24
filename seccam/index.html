@@ -350,6 +350,33 @@ function doll3(k, H){
   q.fillStyle = "rgba(10,8,8,.9)"; q.beginPath(); q.ellipse(-.024 * s, .365 * s, .011 * s, .014 * s, 0, 0, 7); q.ellipse(.024 * s, .365 * s, .011 * s, .014 * s, 0, 0, 7); q.fill();    // flat dark eyes
 }
 // a cardboard box on the floor right outside the door, label up top
+// ---------- taken: blood spreads out from under this door ----------
+let poolT = 0, poolOn = false;
+const LOBES = Array.from({ length: 14 }, (_, i) => ({ a: Math.random() * Math.PI, w: .14 + Math.random() * .28, g: .15 + Math.random() * .45 }));
+const JAG = Array.from({ length: 121 }, () => Math.random());
+function pool3(f){
+  const now = performance.now(); if (!poolOn){ poolOn = true; poolT = now; }
+  const t = (now - poolT) / 1000, R = 1.45 * (1 - Math.exp(-t / 28)), k = lum(0, .5, f);
+  if (R < .01) return;
+  const pts = [];
+  pts.push(proj(-.42, FLOOR, .012));
+  for (let i = 0; i <= 120; i++){
+    const th = Math.PI * i / 120;
+    let m = .5 + .1 * Math.sin(th * 7 + 1.3) + .05 * Math.sin(th * 19) + .02 * (JAG[i] + JAG[Math.max(0, i - 1)] - 1);
+    for (const L of LOBES){ const d = (th - L.a) / L.w; m += L.g * Math.exp(-d * d) * Math.min(1, t / 40); }
+    const r = R * m, x = Math.cos(th) * r * 1.15, z = .012 + Math.sin(th) * r;
+    pts.push(proj(Math.max(-1.9, Math.min(HW - .05 > 0 ? 3.2 : 3.2, x)), FLOOR, Math.min(HW - .05, z)));
+  }
+  pts.push(proj(.42, FLOOR, .012));
+  q.beginPath(); q.moveTo(...pts[0]); for (const p of pts.slice(1)) q.lineTo(...p); q.closePath();
+  const [cx, cy] = proj(0, FLOOR, .3), [ex, ey] = proj(0, FLOOR, R + .2);
+  const gr = q.createLinearGradient(cx, cy, ex, ey);
+  gr.addColorStop(0, shadeC([30, 3, 3], k)); gr.addColorStop(1, shadeC([52, 5, 5], k));
+  q.globalAlpha = .93; q.fillStyle = gr; q.fill(); q.globalAlpha = 1;
+  q.strokeStyle = shadeC([12, 1, 1], k); q.lineWidth = 1.5; q.stroke();                     // darker rim where it dries
+  const [hx, hy] = proj(.15, FLOOR, Math.max(.05, R * .45));                               // wet sheen from the ceiling light
+  q.fillStyle = `rgba(255,200,190,${Math.min(.07, .03 * k)})`; q.beginPath(); q.ellipse(hx, hy, 26 + R * 30, 5 + R * 4, 0, 0, 7); q.fill();
+}
 function box3(f, bomb){
   const x0 = -.2, x1 = .25, z0 = .32, z1 = .7, y0 = FLOOR, y1 = FLOOR + .32, k = lum(.05, .5, f) * 1.1;
   const P = (x, y, z) => proj(x, y, z), quad = (pts, fill) => { q.beginPath(); q.moveTo(...pts[0]); for (const p of pts.slice(1)) q.lineTo(...p); q.closePath(); q.fillStyle = fill; q.fill(); };
@@ -383,10 +410,12 @@ function drawWalker3(f){
 }
 function figures(f){
   q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, S, S);
+  if (scene !== "taken") poolOn = false;
   switch (scene){
     case "empty": drawWalker3(f); break;
     case "package": box3(f, false); break;
     case "bomb": box3(f, true); break;
+    case "taken": pool3(f); break;
     case "doll": place(-.45, HW - .55, .62, doll3, f); break;
     case "courier": place(.05, .62, 1.8, body, f, { back: true, cap: true, carry: true }); break;
     case "landlord": place(0, .68, 1.76, body, f, { wide: true }); break;
