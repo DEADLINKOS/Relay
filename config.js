@@ -49,7 +49,7 @@ const DESTINATIONS = {
 
   // ---- GoSearch entries 1-11 ----
   "slay-dragon":    { type: "go", url: PAGES + "slay-dragon" },
-  "cannabis-world": { type: "go", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
+  "cannabis-world": { type: "seized", site: "CANNABIS WORLD", caseNo: "Case 26-NX-0433  |  JCODE referral", url: PAGES + "cannabis-world", speed: [0.4, 1.0] },
   "cotton-road":    { type: "go", url: PAGES + "cotton-road" },                    // now shows as Remedy Now
   "the-fence":      { type: "go", url: PAGES + "the-fence" },
   "passes-n-cards": {
